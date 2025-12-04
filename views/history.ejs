@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>History WhatsApp Users</title>
+
+  <style>
+/* —————————————— STYLE —————————————— */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', sans-serif;
+  display: flex;
+  min-height: 100vh;
+  background-color: #f0f2f5;
+}
+
+.sidebar {
+  width: 240px;
+  background-color: #343a40;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.sidebar h2 {
+  margin-bottom: 30px;
+  font-size: 22px;
+  color: #ffc107;
+  text-align: center;
+}
+
+.sidebar a,
+.sidebar .menu-title,
+.sidebar button {
+  color: #ccc;
+  text-decoration: none;
+  margin: 6px 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  display: block;
+  background: none;
+  border: none;
+  text-align: left;
+  width: 100%;
+  transition: background 0.3s, color 0.3s;
+  cursor: pointer;
+}
+
+.sidebar a:hover,
+.sidebar a.active,
+.sidebar .menu-title:hover,
+.sidebar button:hover {
+  background-color: #495057;
+  color: #fff;
+}
+
+.menu-group { margin-bottom: 12px; }
+
+.menu-title {
+  font-weight: bold;
+  font-size: 15px;
+  color: #ffc107;
+  margin-bottom: 5px;
+}
+
+.submenu {
+  display: none;
+  flex-direction: column;
+}
+
+.submenu.open { display: flex; }
+
+.submenu a {
+  font-size: 14px;
+  color: #ccc;
+  margin: 5px 0;
+  padding-left: 25px;
+}
+
+.toggle-arrow {
+  float: right;
+  font-size: 12px;
+  transition: transform 0.3s;
+}
+
+.rotate { transform: rotate(180deg); }
+
+.main {
+  flex: 1;
+  padding: 30px;
+}
+
+h1 { margin-bottom: 20px; color: #333; }
+
+.tab-buttons {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+.tab {
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #e9ecef;
+  color: #333;
+  text-decoration: none;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.active-tab {
+  background: #007bff;
+  color: #fff !important;
+}
+
+.user-list {
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.user-item {
+  padding: 15px 5px !important;
+  border-bottom: 1px solid #eee;
+  cursor:pointer;
+}
+
+.user-item:hover { background:#f7f7f7; }
+
+.nomer { font-weight: bold; color: #17a2b8; }
+
+/* MODAL */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.5);
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background: #e5ddd5;
+  border-radius: 12px;
+  width: 60%; max-width: 600px;
+  height: 75%;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  background: #075E54;
+  color: #fff;
+  padding: 12px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-body {
+  flex: 1;
+  padding: 15px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bubble {
+  max-width: 70%;
+  padding: 8px 12px 18px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  position: relative;
+  white-space: pre-wrap;
+}
+
+.bubble.me   { background:#dcf8c6; align-self:flex-end; }
+.bubble.user { background:white;   align-self:flex-start; }
+
+.time {
+  font-size: 11px; color: #555;
+  position: absolute; bottom: 2px; right: 6px;
+}
+
+.user-item {
+  position: relative;
+}
+
+
+
+
+
+.right-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px; /* jarak tombol edit dan unread */
+}
+
+.edit-btn {
+  background: none;
+  border: none;
+  color: #007bff;
+  cursor: pointer;
+  font-size: 13px;
+}
+.unread-badge {
+  background: #dc3545;
+  color: white;
+  padding: 2px 7px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  min-width: 22px;
+  text-align: center;
+}
+
+/* --- Custom Switch Toggle --- */
+.ai-switch-container {
+  margin-top: 10px;
+  padding-left: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffc107;
+  font-size: 14px;
+}
+
+/* switch style */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 22px;
+}
+
+.switch input {
+  display: none;
+}
+
+/* background */
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #777;
+  transition: .4s;
+  border-radius: 34px;
+}
+
+/* bulat */
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 2px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+
+/* posisi ON */
+input:checked + .slider {
+  background-color: #28a745;
+}
+
+input:checked + .slider:before {
+  transform: translateX(24px);
+}
+
+
+  </style>
+</head>
+
+<body>
+
+  <% const role = session.user.role; %>
+
+<div class="sidebar">
+    <h2>📚  waserver boothlab </h2>
+
+    <!-- User login -->
+    <div style="color:#ffc107; font-size:14px; margin-bottom:15px;">
+        🔐 Login sebagai: <br>
+        <strong><%= session.user.username %></strong>
+    </div>
+
+    <!-- MENU ADMIN -->
+    <% if (role === 'admin') { %>
+        <a href="/users" class="<%= title.includes('Users') ? 'active' : '' %>">👤 Users</a>
+    <% } %>
+
+    <!-- ============================= -->
+    <!--       CONTEXT MENU           -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+        <a href="/context?departemen=Semua"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+    <% if (role === 'support') { %>
+        <a href="/context?departemen=Teknikal Support"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+    <% if (role === 'marketing') { %>
+        <a href="/context?departemen=Marketing"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+
+    <!-- ============================= -->
+    <!--        AI SETTINGS (ADMIN)   -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+    <div class="menu-group">
+        <button class="menu-title toggle-submenu">
+            🤖 AI Settings
+            <span class="toggle-arrow">▼</span>
+        </button>
+
+        <div class="submenu <%= ['System','Error'].some(x => title.includes(x)) ? 'open' : '' %>">
+            <a href="/system_prompt"
+              class="<%= title.includes('System') ? 'active' : '' %>">🧠 System Prompt</a>
+
+            <a href="/unanswered"
+              class="<%= title.includes('Error') ? 'active' : '' %>">❌ Pesan Error</a>
+        </div>
+    </div>
+    <% } %>
+
+
+    <!-- ============================= -->
+    <!--          CHAT MENU            -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+        <a href="/history"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+    <% if (role === 'support') { %>
+        <a href="/history?departemen=Teknikal Support"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+    <% if (role === 'marketing') { %>
+        <a href="/history?departemen=Marketing"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+
+    <% if (role === 'admin') { %>
+        <a href="/connect" class="<%= title.includes('Connect') ? 'active' : '' %>">
+            💬 Hubungkan Ke WhatsApp
+        </a>
+    <% } %>
+
+    <a href="/logout">🚪 Logout</a>
+</div>
+
+
+
+<!-- ————————————— MAIN CONTENT ————————————— -->
+<div class="main">
+
+    <h1>📜 History WhatsApp Users</h1>
+
+<div class="tab-wrapper" style="margin-bottom: 20px; display:flex; justify-content:space-between; align-items:center;">
+
+    <div class="tab-buttons">
+
+        <% if (role === 'admin') { %>
+            <a href="/history?departemen=Semua"
+              class="tab <%= currentDepartemen==='Semua' ? 'active-tab' : '' %>">📄 Semua</a>
+
+            <a href="/history?departemen=Teknikal Support"
+              class="tab <%= currentDepartemen==='Teknikal Support' ? 'active-tab' : '' %>">🔧 Support</a>
+
+            <a href="/history?departemen=Marketing"
+              class="tab <%= currentDepartemen==='Marketing' ? 'active-tab' : '' %>">📈 Marketing</a>
+
+            <a href="/history?departemen=API"
+              class="tab <%= currentDepartemen==='API' ? 'active-tab' : '' %>">⚙️ Sistem</a>
+        <% } %>
+
+        <% if (role === 'support') { %>
+            <a href="/history?departemen=Teknikal Support"
+              class="tab active-tab">🔧 Teknikal Support</a>
+        <% } %>
+
+        <% if (role === 'marketing') { %>
+            <a href="/history?departemen=Marketing"
+              class="tab active-tab">📈 Marketing</a>
+        <% } %>
+
+    </div>
+
+    <!-- ==== POSISI AUTO AI DI SEBELAH KANAN ==== -->
+    <div class="ai-toggle-container">
+        <span>Auto Reply <%= currentDepartemen %></span>
+
+        <label class="switch">
+            <input type="checkbox" id="toggleDeptAI">
+            <span class="slider round"></span>
+        </label>
+    </div>
+
+</div>
+
+
+  
+
+
+    <button id="enableSoundBtn" 
+        style="padding:8px 14px;background:#28a745;color:white;
+               border:none;border-radius:6px;margin-bottom:15px;
+               cursor:pointer;font-weight:bold;">
+  🔊 Aktifkan Suara Notifikasi
+</button>
+
+
+
+<div class="user-list" id="chatList">
+  <p>⏳ Memuat data chat...</p>
+</div>
+    </div>
+
+</div>
+
+
+<!-- ————————————— MODAL CHAT ————————————— -->
+<div id="chatModal" class="modal">
+  <div class="modal-content">
+
+      <div class="modal-header">
+        <span id="modalTitle">Chat User</span>
+        <span class="close" onclick="closeModal()">✖</span>
+      </div>
+
+      <div class="modal-body" id="chatBody"></div>
+
+      <!-- AREA INPUT CHAT -->
+      <div style="
+          padding:10px;
+          background:#f0f0f0;
+          display:flex;
+          align-items:center;
+          gap:10px;
+      ">
+
+        <!-- FILE PICKER -->
+        <label style="cursor:pointer; font-size:20px;">
+          📎
+          <input type="file" id="chatFile" style="display:none;">
+        </label>
+
+        <!-- TEXT INPUT -->
+        <input id="chatInput" type="text" placeholder="Ketik pesan..."
+               style="flex:1; padding:10px; border-radius:6px; border:1px solid #ccc;">
+
+        <!-- BUTTON KIRIM -->
+        <button onclick="sendChat()"
+                style="padding:10px 15px; background:#25D366; color:white; border:none; border-radius:6px; cursor:pointer;">
+          ➤
+        </button>
+      </div>
+
+  </div>
+</div>
+
+<!-- =========================================
+     POPUP PREVIEW MEDIA (NEW)
+========================================= -->
+<div id="previewModal" class="modal" style="display:none;">
+  <div class="modal-content" style="width:400px;height:auto;background:#fff;padding-bottom:15px;">
+
+      <div class="modal-header" style="background:#075E54;color:white;">
+        <span>Preview Media</span>
+        <span class="close" onclick="closePreview()">✖</span>
+      </div>
+
+      <div id="previewList" style="
+          padding:15px;
+          display:flex;
+          flex-direction:column;
+          gap:15px;
+          max-height:300px;
+          overflow-y:auto;">
+      </div>
+
+      <!-- Caption -->
+      <div style="padding:10px;">
+        <input id="previewCaption" type="text" placeholder="Tambahkan caption..."
+               style="width:100%;padding:10px;border-radius:6px;border:1px solid #ccc;">
+      </div>
+
+      <!-- Kirim -->
+      <div style="text-align:center;">
+        <button onclick="sendPreview()"
+                style="padding:10px 20px;background:#25D366;color:white;border:none;border-radius:6px;cursor:pointer;">
+          Kirim
+        </button>
+      </div>
+
+  </div>
+</div>
+
+<div id="nameModal" class="modal" style="display:none;">
+  <div class="modal-content" style="width:350px;padding:20px;background:white;">
+      <h3>Edit Nama</h3>
+
+      <input id="editNomer" type="hidden">
+
+      <input id="editNama" type="text" placeholder="Masukkan nama..."
+             style="width:100%;padding:8px;margin-top:10px;border:1px solid #ccc;border-radius:6px;">
+
+      <div style="margin-top:15px;text-align:right;">
+        <button onclick="saveName()" 
+                style="padding:8px 14px;background:#28a745;color:white;border:none;border-radius:6px;">
+          Simpan
+        </button>
+        <button onclick="closeNameModal()" 
+                style="padding:8px 14px;background:#dc3545;color:white;border:none;border-radius:6px;margin-left:5px;">
+          Batal
+        </button>
+      </div>
+  </div>
+</div>
+
+<!-- ===== SUARA NOTIFIKASI GLOBAL ===== -->
+<audio id="notifSound" src="/assets/mixkit-software-interface-back-2575.wav" preload="auto" playsinline></audio>
+
+
+
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    /* ============================================================
+       GLOBAL VARIABEL
+    ============================================================ */
+    const messages = []; // data akan di-load via API nanti
+    const currentDepartemen = "<%= currentDepartemen %>";
+    const audio = document.getElementById("notifSound");
+    const soundBtn = document.getElementById("enableSoundBtn");
+
+    let currentChat = null;
+    let pendingMime = null, pendingBase64 = null, pendingName = null;
+
+    /* ============================================================
+       AUDIO — Single AudioContext + Sound Toggle + Memory
+    ============================================================ */
+
+    if (!window.audioCtx) {
+        window.audioCtx = new AudioContext();
+        window.gainNode = audioCtx.createGain();
+        gainNode.gain.value = 1.3;
+
+        window.sourceNode = audioCtx.createMediaElementSource(audio);
+        sourceNode.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+    }
+
+    let soundEnabled = localStorage.getItem("soundEnabled") === "true";
+
+    function updateSoundBtn() {
+        if (soundEnabled) {
+            soundBtn.innerText = "🔊 Suara Aktif";
+            soundBtn.style.background = "#28a745";
+        } else {
+            soundBtn.innerText = "🔇 Suara Dimatikan";
+            soundBtn.style.background = "#dc3545";
+        }
+    }
+    updateSoundBtn();
+
+    // Auto resume AudioContext setelah refresh (klik pertama)
+    if (soundEnabled) {
+        const resumeHandler = () => {
+            audioCtx.resume();
+            document.removeEventListener("click", resumeHandler);
+        };
+        document.addEventListener("click", resumeHandler);
+    }
+
+    // Toggle ON/OFF
+    soundBtn.addEventListener("click", async () => {
+        if (!soundEnabled) {
+            try {
+                await audioCtx.resume();
+                audio.currentTime = 0;
+                await audio.play();
+                audio.pause();
+
+                soundEnabled = true;
+                localStorage.setItem("soundEnabled", "true");
+                updateSoundBtn();
+            } catch {
+                alert("Klik lagi untuk mengaktifkan suara.");
+            }
+        } else {
+            soundEnabled = false;
+            localStorage.setItem("soundEnabled", "false");
+            updateSoundBtn();
+        }
+    });
+
+    window.playNotif = function () {
+        if (!soundEnabled) return;
+        audioCtx.resume();
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+    };
+
+
+    function getNameByNumber(nomer) {
+        const user = messages.find(m => m.nomer === nomer);
+        if (!user) return nomer.replace("@c.us", "");
+
+        return (user.nama && user.nama !== "Tidak diketahui")
+            ? user.nama
+            : nomer.replace("@c.us", "");
+    }
+
+
+
+    /* ============================================================
+       UTIL — Format Waktu
+    ============================================================ */
+    function formatTime(t) {
+        return new Date(t).toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    }
+
+    /* ============================================================
+       RENDER BUBBLE CHAT
+    ============================================================ */
+    function appendBubble(from, text, time, type="text", mime=null, data=null, name=null) {
+        const body = document.getElementById("chatBody");
+        const bubble = document.createElement("div");
+        bubble.className = "bubble " + (from === "me" ? "me" : "user");
+
+        if (type === "image" && data) {
+            bubble.innerHTML += `<img src="data:${mime};base64,${data}" style="max-width:200px;border-radius:10px;margin-bottom:6px;">`;
+        }
+        if (type === "video" && data) {
+            bubble.innerHTML += `<video src="data:${mime};base64,${data}" controls style="max-width:200px;border-radius:10px;margin-bottom:6px;"></video>`;
+        }
+        if (type === "document" && data) {
+            bubble.innerHTML += `<a href="data:${mime};base64,${data}" download="${name}" style="color:#0645AD">📄 ${name}</a>`;
+        }
+        if (text) bubble.innerHTML += `<div>${text}</div>`;
+
+        bubble.innerHTML += `<span class="time">${formatTime(time)}</span>`;
+        body.appendChild(bubble);
+        body.scrollTop = body.scrollHeight;
+    }
+
+    /* ============================================================
+       OPEN / CLOSE CHAT MODAL
+    ============================================================ */
+    window.openModal = async (nomer) => {
+
+      currentChat = nomer;
+
+
+  const modal = document.getElementById("chatModal");
+  const body = document.getElementById("chatBody");
+  const title = document.getElementById("modalTitle");
+
+  body.innerHTML = "⏳ Memuat percakapan...";
+  modal.style.display = "flex";
+
+  try {
+    const res = await fetch(`/api/history/${nomer}`);
+    const data = await res.json();
+
+    if (!data.success) {
+      body.innerHTML = "<p>❌ Gagal memuat data chat</p>";
+      return;
+    }
+
+    const chats = data.data;
+    const first = chats[0];
+
+    title.textContent = first.nama
+      ? `${first.nomer.replace('@c.us', '')} — ${first.nama}`
+      : first.nomer.replace('@c.us', '');
+
+    body.innerHTML = "";
+    chats.forEach(m => {
+      appendBubble(m.pengirim, m.pesan, m.waktu, m.type, m.mime, m.data, m.filename);
+    });
+  } catch (err) {
+    console.error("❌ Gagal ambil detail chat:", err);
+    body.innerHTML = "<p>❌ Gagal memuat pesan.</p>";
+  }
+};
+
+
+    window.closeModal = () => {
+        document.getElementById("chatModal").style.display = "none";
+        currentChat = null;
+    };
+
+
+    /* ============================================================
+       FILE PREVIEW & SEND
+    ============================================================ */
+    document.getElementById("chatFile").addEventListener("change", async function () {
+        if (!this.files.length) return;
+        const file = this.files[0];
+
+        pendingMime = file.type;
+        pendingName = file.name;
+
+        pendingBase64 = await new Promise(res => {
+            let r = new FileReader();
+            r.onload = () => res(r.result.split(",")[1]);
+            r.readAsDataURL(file);
+        });
+
+        const modal = document.getElementById("previewModal");
+        const list = document.getElementById("previewList");
+
+        list.innerHTML =
+            pendingMime.startsWith("image") ? `<img src="data:${pendingMime};base64,${pendingBase64}" style="max-width:100%">` :
+            pendingMime.startsWith("video") ? `<video src="data:${pendingMime};base64,${pendingBase64}" controls style="max-width:100%"></video>` :
+            `<div style="padding:10px;background:#eee;border-radius:6px;">📄 ${pendingName}</div>`;
+
+        modal.style.display = "flex";
+    });
+
+    window.closePreview = () => {
+        document.getElementById("previewModal").style.display = "none";
+        document.getElementById("previewCaption").value = "";
+    };
+
+    window.sendPreview = async () => {
+        const caption = document.getElementById("previewCaption").value;
+
+        appendBubble("me", caption, new Date(),
+            pendingMime.startsWith("image") ? "image" :
+            pendingMime.startsWith("video") ? "video" : "document",
+            pendingMime, pendingBase64, pendingName
+        );
+
+        let session = (currentDepartemen === "API") ? "session3" : "session2";
+
+        await fetch("/api/send", {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "Authorization":"thcV9kHASpGjTZHqkBHh"
+            },
+            body: JSON.stringify({
+                session,
+                target: currentChat,
+                countryCode:"62",
+                message: caption,
+                fileBase64: pendingBase64,
+                fileName: pendingName,
+                mimeType: pendingMime
+            })
+        });
+
+        closePreview();
+    };
+
+
+    /* ============================================================
+       SEND TEXT MESSAGE
+    ============================================================ */
+    window.sendChat = async () => {
+        const input = document.getElementById("chatInput");
+        const text = input.value.trim();
+        if (!text) return;
+
+        appendBubble("me", text, new Date());
+
+        let session = (currentDepartemen === "API") ? "session3" : "session2";
+
+        await fetch("/api/send", {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "Authorization":"thcV9kHASpGjTZHqkBHh"
+            },
+            body: JSON.stringify({
+                session,
+                target: currentChat,
+                countryCode:"62",
+                message: text
+            })
+        });
+
+        input.value = "";
+    };
+
+
+    /* ============================================================
+       SOCKET.IO — Realtime Notification
+    ============================================================ */
+    const socket = io({ reconnection:true });
+
+    socket.on("newMessage", msg => {
+        console.log("📩 Pesan baru:", msg);
+
+        window.playNotif();
+
+        // Jika bukan sedang membuka chat user tsb → refresh halaman
+          if (currentChat !== msg.nomer) {
+              updateUserList(msg);
+          }
+
+
+
+
+        if (currentChat === msg.nomer) {
+            appendBubble(msg.pengirim, msg.pesan, msg.waktu, msg.type, msg.mime, msg.data, msg.filename);
+        }
+
+        if (Notification.permission === "granted" && msg.pengirim !== "me") {
+
+            const senderName = getNameByNumber(msg.nomer);
+
+            new Notification("Pesan baru dari " + senderName, {
+                body: msg.pesan || "Media diterima 📎",
+                icon: "/icon.png"
+            });
+        }
+    });
+
+    function updateUserList(msg) {
+    const userList = document.querySelector(".user-list");
+    const items = document.querySelectorAll(".user-item");
+
+    let targetItem = null;
+
+    items.forEach(item => {
+        if (item.innerHTML.includes(msg.nomer.replace("@c.us",""))) {
+            targetItem = item;
+        }
+    });
+
+    if (!targetItem) return;
+
+    // UPDATE LAST MESSAGE PREVIEW
+    const preview = targetItem.querySelector("div[style*='font-size:13px']");
+    if (msg.type === "text") {
+        preview.textContent = msg.pesan;
+    } else {
+        preview.textContent = "📎 Media diterima";
+    }
+
+    // UPDATE TIME
+    const timeSpan = targetItem.querySelector(".time");
+    timeSpan.textContent = new Date(msg.waktu)
+        .toLocaleTimeString("id-ID",{hour:"2-digit", minute:"2-digit"});
+
+    // UPDATE UNREAD BADGE
+    let badge = targetItem.querySelector(".unread-badge");
+    if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "unread-badge";
+        badge.textContent = "1";
+        targetItem.querySelector(".right-controls").appendChild(badge);
+    } else {
+        badge.textContent = parseInt(badge.textContent) + 1;
+    }
+
+    // PIN KE URUTAN TERATAS
+    userList.prepend(targetItem);
+}
+
+
+    /* ============================================================
+       EDIT NAMA
+    ============================================================ */
+    window.editName = function (nomer, nama) {
+        const modal = document.getElementById("nameModal");
+        document.getElementById("editNomer").value = nomer;
+        document.getElementById("editNama").value = nama || "";
+        modal.style.display = "flex";
+    };
+
+    window.closeNameModal = function () {
+        document.getElementById("nameModal").style.display = "none";
+    };
+
+    window.saveName = async () => {
+        const nomer = document.getElementById("editNomer").value;
+        const nama  = document.getElementById("editNama").value.trim();
+
+        if (!nama) return alert("Nama tidak boleh kosong!");
+
+        const res = await fetch("/api/contact/save", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ nomer, nama })
+        });
+
+        const out = await res.json();
+        if (out.success) location.reload();
+        else alert("Gagal menyimpan nama");
+    };
+
+
+    /* ============================================================
+       DROPDOWN SIDEBAR
+    ============================================================ */
+    document.querySelectorAll('.toggle-submenu').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const submenu = btn.nextElementSibling;
+            const arrow = btn.querySelector('.toggle-arrow');
+            submenu.classList.toggle('open');
+            arrow.classList.toggle('rotate');
+        });
+    });
+
+    /* ============================================================
+       TOGGLE AI
+    ============================================================ */
+
+
+// === AUTO REPLY PER-DEPARTEMEN ===
+async function refreshDeptAI() {
+    const res = await fetch(`/api/toggle-ai-departemen?departemen=<%= encodeURIComponent(currentDepartemen) %>`);
+    const data = await res.json();
+
+    const toggle = document.getElementById("toggleDeptAI");
+    toggle.checked = data.ai_enabled == 1;
+}
+
+async function toggleDeptAI() {
+    const enabled = document.getElementById("toggleDeptAI").checked;
+
+    await fetch("/api/toggle-ai-departemen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            departemen: "<%= currentDepartemen %>",
+            enabled
+        })
+    });
+
+    alert(`AI untuk departemen "<%= currentDepartemen %>" sekarang ${enabled ? "AKTIF" : "NONAKTIF"}`);
+}
+
+refreshDeptAI();
+document.getElementById("toggleDeptAI").addEventListener("change", toggleDeptAI);
+
+
+
+    
+
+});
+</script>
+<script>
+async function loadChatHistory() {
+  try {
+    const res = await fetch('/api/history?departemen=<%= currentDepartemen %>');
+    const data = await res.json();
+
+    const list = document.getElementById('chatList');
+    list.innerHTML = '';
+
+    if (!data.success || data.messages.length === 0) {
+      list.innerHTML = '<p>Tidak ada data pesan.</p>';
+      return;
+    }
+
+    data.messages.forEach((msg, idx) => {
+      const html = `
+        <div class="user-item" onclick="openModal('${msg.nomer}')">
+          <div style="width:100%; display:flex; flex-direction:column;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="nomer">
+                ${msg.nomer.replace('@c.us', '')}
+                ${msg.nama ? ` — ${msg.nama}` : ''}
+              </span>
+
+              <div class="right-controls">
+                <span class="time">
+                  ${msg.lastTime ? new Date(msg.lastTime).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}) : ''}
+                </span>
+
+                <button class="edit-btn"
+                        onclick="event.stopPropagation(); editName('${msg.nomer}', '${msg.nama || ''}')">✏️</button>
+
+                ${msg.unread > 0 ? `<span class="unread-badge">${msg.unread}</span>` : ''}
+              </div>
+            </div>
+
+            <div style="font-size:13px; color:#666; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${!msg.lastType || msg.lastType === 'text'
+                ? msg.lastMessage
+                : `📎 ${msg.lastFilename || 'Media'}`}
+            </div>
+          </div>
+        </div>`;
+      list.insertAdjacentHTML('beforeend', html);
+    });
+  } catch (err) {
+    console.error('❌ Gagal ambil data history:', err);
+    document.getElementById('chatList').innerHTML = '<p>❌ Gagal memuat data chat.</p>';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadChatHistory);
+</script>
+
+
+
+
+</body>
+</html>

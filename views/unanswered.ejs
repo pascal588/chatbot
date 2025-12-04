@@ -3,12 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <title>Pesan Tak Terjawab</title>
+
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Segoe UI', sans-serif;
@@ -17,38 +14,9 @@
       background-color: #f0f2f5;
     }
 
-    .sidebar {
-      width: 220px;
-      background-color: #343a40;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      padding: 20px;
-    }
 
-    .sidebar h2 {
-      margin-bottom: 30px;
-      font-size: 22px;
-      color: #ffc107;
-      text-align: center;
-    }
 
-    .sidebar a {
-      color: #ccc;
-      text-decoration: none;
-      margin: 10px 0;
-      padding: 10px;
-      border-radius: 4px;
-      display: block;
-      transition: 0.3s;
-    }
-
-    .sidebar a:hover,
-    .sidebar a.active {
-      background-color: #495057;
-      color: #fff;
-    }
-
+    /* Main */
     .main {
       flex: 1;
       padding: 30px;
@@ -71,9 +39,7 @@
       padding: 15px 0;
     }
 
-    .message-item:last-child {
-      border-bottom: none;
-    }
+    .message-item:last-child { border-bottom: none; }
 
     .nomer {
       font-weight: bold;
@@ -92,65 +58,413 @@
       color: #888;
     }
 
-    @media (max-width: 768px) {
-      body {
-        flex-direction: column;
-      }
-
-      .sidebar {
-        width: 100%;
-        flex-direction: row;
-        justify-content: space-around;
-        padding: 10px;
-      }
-
-      .sidebar h2 {
-        display: none;
-      }
-
-      .main {
-        padding: 20px;
-      }
+        .sidebar {
+      width: 240px;
+      background-color: #343a40;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
     }
+
+    .sidebar h2 {
+      margin-bottom: 30px;
+      font-size: 22px;
+      color: #ffc107;
+      text-align: center;
+    }
+
+    .sidebar a,
+    .sidebar .menu-title,
+    .sidebar button {
+      color: #ccc;
+      text-decoration: none;
+      margin: 6px 0;
+      padding: 10px 12px;
+      border-radius: 6px;
+      display: block;
+      background: none;
+      border: none;
+      text-align: left;
+      width: 100%;
+      transition: background 0.3s, color 0.3s;
+      cursor: pointer;
+    }
+
+    .sidebar a:hover,
+    .sidebar a.active,
+    .sidebar .menu-title:hover,
+    .sidebar button:hover {
+      background-color: #495057;
+      color: #fff;
+    }
+
+    .menu-group {
+      margin-bottom: 12px;
+    }
+
+    .menu-title {
+      font-weight: bold;
+      font-size: 15px;
+      color: #ffc107;
+      margin-bottom: 5px;
+    }
+
+    .submenu {
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+
+    .submenu.open {
+      display: flex;
+    }
+
+    .submenu a {
+      font-size: 14px;
+      color: #ccc;
+      margin: 5px 0;
+      padding-left: 25px;
+    }
+
+    .submenu a:hover {
+      color: #fff;
+    }
+
+    .sub-submenu {
+      margin-left: 15px;
+      padding-left: 10px;
+      border-left: 1px dashed #666;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sub-submenu a {
+      font-size: 13.5px;
+      color: #bbb;
+      margin: 3px 0;
+    }
+
+    .sub-submenu a:hover {
+      color: #fff;
+    }
+
+    .toggle-arrow {
+      float: right;
+      font-size: 12px;
+      transition: transform 0.3s;
+    }
+
+    .rotate {
+      transform: rotate(180deg);
+    }
+
+    /* Tabs */
+    .tab-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      padding: 8px 14px;
+      border-radius: 6px;
+      background: #e9ecef;
+      color: #333;
+      text-decoration: none;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    .tab:hover { background: #ced4da; }
+
+    .active-tab {
+      background: #007bff;
+      color: #fff !important;
+    }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; flex-direction: row; justify-content: space-around; padding: 10px; }
+      .sidebar h2 { display: none; }
+      .main { padding: 20px; }
+    }
+
+    /* --- Custom Switch Toggle --- */
+.ai-switch-container {
+  margin-top: 10px;
+  padding-left: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffc107;
+  font-size: 14px;
+}
+
+/* switch style */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 22px;
+}
+
+.switch input {
+  display: none;
+}
+
+/* background */
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #777;
+  transition: .4s;
+  border-radius: 34px;
+}
+
+/* bulat */
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 2px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+
+/* posisi ON */
+input:checked + .slider {
+  background-color: #28a745;
+}
+
+input:checked + .slider:before {
+  transform: translateX(24px);
+}
+
   </style>
 </head>
+
 <body>
-  <div class="sidebar">
-  <h2>📚 Boothlab</h2>
-  <a href="/users" class="active">👤 Users</a>
-  <a href="/context">📋 Context List</a>
-  <a href="/system_prompt">🧠 System Prompt</a>
-  <a href="/unanswered">❌ Pesan error</a>
-  <a href="/connect" target="_blank">💬 Hubungkan Ke WhatsApp</a>
-  <a href="/logout">🚪 Logout</a>  <!-- Tambahkan ini -->
-</div>
 
-  <div class="main">
-    <h1>❌ Pesan yang Tidak Terjawab</h1>
+<% const role = session.user.role; %>
 
-    <div class="message-list">
-      <% if (messages.length === 0) { %>
-        <p>Tidak ada pesan yang belum terjawab.</p>
-      <% } else { %>
-        <% messages.forEach(msg => { %>
-          <div class="message-item">
-            <div class="nomer">
-  📱 
-  <% if (msg.nomer) { %>
-    <a href="https://wa.me/<%= msg.nomer.replace(/\D/g, '') %>" target="_blank" style="color: #17a2b8; text-decoration: underline;">
-      <%= msg.nomer %>
-    </a>
-  <% } else { %>
-    Tidak diketahui
-  <% } %>
-</div>
+<div class="sidebar">
+    <h2>📚  waserver boothlab </h2>
 
-            <div class="content"><%= msg.message %></div>
-            <div class="timestamp">🕒 <%= new Date(msg.created_at).toLocaleString('id-ID') %></div>
-          </div>
-        <% }) %>
-      <% } %>
+    <!-- User login -->
+    <div style="color:#ffc107; font-size:14px; margin-bottom:15px;">
+        🔐 Login sebagai: <br>
+        <strong><%= session.user.username %></strong>
     </div>
+
+    <!-- MENU ADMIN -->
+    <% if (role === 'admin') { %>
+        <a href="/users" class="<%= title.includes('Users') ? 'active' : '' %>">👤 Users</a>
+    <% } %>
+
+    <!-- ============================= -->
+    <!--       CONTEXT MENU           -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+        <a href="/context?departemen=Semua"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+    <% if (role === 'support') { %>
+        <a href="/context?departemen=Teknikal Support"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context Support
+        </a>
+    <% } %>
+
+    <% if (role === 'marketing') { %>
+        <a href="/context?departemen=Marketing"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context Marketing
+        </a>
+    <% } %>
+
+
+    <!-- ============================= -->
+    <!--        AI SETTINGS (ADMIN)   -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+    <div class="menu-group">
+        <button class="menu-title toggle-submenu">
+            🤖 AI Settings
+            <span class="toggle-arrow">▼</span>
+        </button>
+
+        <div class="submenu <%= ['System','Error'].some(x => title.includes(x)) ? 'open' : '' %>">
+            <a href="/system_prompt"
+              class="<%= title.includes('System') ? 'active' : '' %>">🧠 System Prompt</a>
+
+            <a href="/unanswered"
+              class="<%= title.includes('Error') ? 'active' : '' %>">❌ Pesan Error</a>
+        </div>
+    </div>
+    <% } %>
+
+
+    <!-- ============================= -->
+    <!--          CHAT MENU            -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+        <a href="/history"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+    <% if (role === 'support') { %>
+        <a href="/history?departemen=Teknikal Support"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat Support
+        </a>
+    <% } %>
+
+    <% if (role === 'marketing') { %>
+        <a href="/history?departemen=Marketing"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat Marketing
+        </a>
+    <% } %>
+
+
+    <a href="/connect" class="<%= title.includes('Connect') ? 'active' : '' %>">💬 Hubungkan Ke WhatsApp</a>
+    <a href="/logout">🚪 Logout</a>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <h1>❌ Pesan yang Tidak Terjawab</h1>
+
+  <!-- ================= TAB BUTTON DEPARTEMEN ================= -->
+  <div class="tab-buttons">
+
+    <!-- Semua -->
+    <a href="/unanswered?departemen=Semua"
+       class="tab <%= currentDepartemen === 'Semua' ? 'active-tab' : '' %>">
+       📄 Semua Departemen
+    </a>
+
+    <!-- Teknikal -->
+    <a href="/unanswered?departemen=Teknikal Support"
+       class="tab <%= currentDepartemen === 'Teknikal Support' ? 'active-tab' : '' %>">
+       🔧 Teknikal Support
+    </a>
+
+    <!-- Marketing -->
+    <a href="/unanswered?departemen=Marketing"
+       class="tab <%= currentDepartemen === 'Marketing' ? 'active-tab' : '' %>">
+       📈 Marketing
+    </a>
+
   </div>
+  <!-- ========================================================= -->
+
+  
+  <div id="messageList" class="message-list">
+  <p>⏳ Memuat pesan...</p>
+</div>
+
+
+</div>
+
+
+<script>
+// === Dropdown menu existing ===
+document.querySelectorAll('.toggle-submenu').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const submenu=btn.nextElementSibling;
+    const arrow=btn.querySelector('.toggle-arrow');
+    submenu.classList.toggle('open');
+    arrow.classList.toggle('rotate');
+  });
+});
+
+// === Toggle AI status ===
+async function refreshAIStatus() {
+  const res = await fetch('/api/toggle-ai');
+  const data = await res.json();
+  const toggle = document.getElementById('toggleAI');
+  toggle.checked = data.ai_enabled;
+}
+
+async function toggleAI() {
+  const toggle = document.getElementById('toggleAI');
+  const enabled = toggle.checked;
+  await fetch('/api/toggle-ai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled })
+  });
+  alert(`🤖 Auto Reply AI sekarang ${enabled ? 'AKTIF' : 'NONAKTIF'}`);
+}
+
+// load saat awal
+document.addEventListener('DOMContentLoaded', () => {
+  refreshAIStatus();
+  document.getElementById('toggleAI').addEventListener('change', toggleAI);
+});
+</script>
+<script>
+// === Muat data unanswered dari API ===
+async function loadUnanswered() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const departemen = urlParams.get("departemen") || "Semua";
+
+  const res = await fetch(`/api/unanswered?departemen=${encodeURIComponent(departemen)}`, {
+    credentials: 'include'
+  });
+
+  const data = await res.json();
+  const container = document.getElementById("messageList");
+  container.innerHTML = "";
+
+  if (!data.success || data.data.length === 0) {
+    container.innerHTML = "<p>Tidak ada pesan yang belum terjawab.</p>";
+    return;
+  }
+
+  data.data.forEach(msg => {
+    const div = document.createElement("div");
+    div.className = "message-item";
+    div.innerHTML = `
+      <div class="nomer">
+        📱 ${
+          msg.nomer
+            ? `<a href="https://wa.me/${msg.nomer.replace(/\D/g, '')}" target="_blank" 
+                 style="color: #17a2b8; text-decoration: underline;">
+                 ${msg.nomer}</a>`
+            : "Tidak diketahui"
+        }
+        <span style="color:#555; font-size:13px;"> — ${msg.departemen || 'None'}</span>
+      </div>
+      <div class="content">${msg.message}</div>
+      <div class="timestamp">🕒 ${new Date(msg.created_at).toLocaleString('id-ID')}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// Jalankan saat halaman dimuat
+document.addEventListener("DOMContentLoaded", loadUnanswered);
+</script>
+
 </body>
 </html>

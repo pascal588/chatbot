@@ -2,10 +2,9 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Hubungkan WhatsApp</title>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
-  <style>
+  <title>Hubungkan ke WhatsApp (Multi-Session)</title>
 
+  <style>
     * {
       box-sizing: border-box;
       margin: 0;
@@ -17,10 +16,12 @@
       display: flex;
       min-height: 100vh;
       background-color: #f0f2f5;
+      margin: 0;
     }
 
+/* ===== SIDEBAR ===== */
     .sidebar {
-      width: 220px;
+      width: 240px;
       background-color: #343a40;
       color: #fff;
       display: flex;
@@ -35,137 +36,378 @@
       text-align: center;
     }
 
-    .sidebar a {
+    .sidebar a,
+    .sidebar .menu-title,
+    .sidebar button {
       color: #ccc;
       text-decoration: none;
-      margin: 10px 0;
-      padding: 10px;
-      border-radius: 4px;
+      margin: 6px 0;
+      padding: 10px 12px;
+      border-radius: 6px;
       display: block;
-      transition: 0.3s;
+      background: none;
+      border: none;
+      text-align: left;
+      width: 100%;
+      transition: background 0.3s, color 0.3s;
+      cursor: pointer;
     }
 
     .sidebar a:hover,
-    .sidebar a.active {
+    .sidebar a.active,
+    .sidebar .menu-title:hover,
+    .sidebar button:hover {
       background-color: #495057;
       color: #fff;
     }
 
+    .menu-group {
+      margin-bottom: 12px;
+    }
+
+    .menu-title {
+      font-weight: bold;
+      font-size: 15px;
+      color: #ffc107;
+      margin-bottom: 5px;
+    }
+
+    .submenu {
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+
+    .submenu.open {
+      display: flex;
+    }
+
+    .submenu a {
+      font-size: 14px;
+      color: #ccc;
+      margin: 5px 0;
+      padding-left: 25px;
+    }
+
+    .submenu a:hover {
+      color: #fff;
+    }
+
+    .sub-submenu {
+      margin-left: 15px;
+      padding-left: 10px;
+      border-left: 1px dashed #666;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sub-submenu a {
+      font-size: 13.5px;
+      color: #bbb;
+      margin: 3px 0;
+    }
+
+    .sub-submenu a:hover {
+      color: #fff;
+    }
+
+    .toggle-arrow {
+      float: right;
+      font-size: 12px;
+      transition: transform 0.3s;
+    }
+
+    .rotate {
+      transform: rotate(180deg);
+    }
+
+    /* ===== MAIN CONTENT ===== */
     .main {
       flex: 1;
       padding: 30px;
-    }
-
-    h1 {
-      margin-bottom: 20px;
-      color: #333;
-    }
-
-    #qrcode {
-      margin: 20px auto;
       text-align: center;
     }
 
-    .status {
-      text-align: center;
-      font-size: 18px;
-      margin-top: 10px;
+    .session {
+      display: inline-block;
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 10px;
+      width: 260px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    img {
+      width: 200px;
+      height: 200px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+
+    .connected {
+      color: green;
       font-weight: bold;
     }
 
-    .info-text {
-      text-align: center;
+    .not-connected {
+      color: orange;
+      font-weight: bold;
+    }
+
+        /* --- Custom Switch Toggle --- */
+    .ai-switch-container {
+      margin-top: 10px;
+      padding-left: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffc107;
       font-size: 14px;
-      color: gray;
-      margin-top: 5px;
     }
 
-    @media (max-width: 768px) {
-      body {
-        flex-direction: column;
-      }
-
-      .sidebar {
-        width: 100%;
-        flex-direction: row;
-        justify-content: space-around;
-        padding: 10px;
-      }
-
-      .sidebar h2 {
-        display: none;
-      }
-
-      .main {
-        padding: 20px;
-      }
-      
+    /* switch style */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 22px;
     }
 
-    
+    .switch input {
+      display: none;
+    }
+
+    /* background */
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #777;
+      transition: .4s;
+      border-radius: 34px;
+    }
+
+    /* bulat */
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 2px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    /* posisi ON */
+    input:checked + .slider {
+      background-color: #28a745;
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(24px);
+    }
+
   </style>
 </head>
 <body>
-  <div class="sidebar">
-  <h2>📚 Boothlab</h2>
-  <a href="/users" class="active">👤 Users</a>
-  <a href="/context">📋 Context List</a>
-  <a href="/system_prompt">🧠 System Prompt</a>
-  <a href="/unanswered">❌ Pesan error</a>
-  <a href="/connect" target="_blank">💬 Hubungkan Ke WhatsApp</a>
-  <a href="/logout">🚪 Logout</a>  <!-- Tambahkan ini -->
+
+<% const role = session.user.role; %>
+
+<div class="sidebar">
+    <h2>📚  waserver boothlab </h2>
+
+    <!-- User login -->
+    <div style="color:#ffc107; font-size:14px; margin-bottom:15px;">
+        🔐 Login sebagai: <br>
+        <strong><%= session.user.username %></strong>
+    </div>
+
+    <!-- MENU ADMIN -->
+    <% if (role === 'admin') { %>
+        <a href="/users" class="<%= title.includes('Users') ? 'active' : '' %>">👤 Users</a>
+    <% } %>
+
+    <!-- ============================= -->
+    <!--       CONTEXT MENU           -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+        <a href="/context?departemen=Semua"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+    <% if (role === 'support') { %>
+        <a href="/context?departemen=Teknikal Support"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+    <% if (role === 'marketing') { %>
+        <a href="/context?departemen=Marketing"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+
+    <!-- ============================= -->
+    <!--        AI SETTINGS (ADMIN)   -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+    <div class="menu-group">
+        <button class="menu-title toggle-submenu">
+            🤖 AI Settings
+            <span class="toggle-arrow">▼</span>
+        </button>
+
+        <div class="submenu <%= ['System','Error'].some(x => title.includes(x)) ? 'open' : '' %>">
+            <a href="/system_prompt"
+              class="<%= title.includes('System') ? 'active' : '' %>">🧠 System Prompt</a>
+
+            <a href="/unanswered"
+              class="<%= title.includes('Error') ? 'active' : '' %>">❌ Pesan Error</a>
+        </div>
+    </div>
+    <% } %>
+
+
+    <!-- ============================= -->
+    <!--          CHAT MENU            -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+        <a href="/history"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+    <% if (role === 'support') { %>
+        <a href="/history?departemen=Teknikal Support"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+    <% if (role === 'marketing') { %>
+        <a href="/history?departemen=Marketing"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+
+    <% if (role === 'admin') { %>
+        <a href="/connect" class="<%= title.includes('Connect') ? 'active' : '' %>">
+            💬 Hubungkan Ke WhatsApp
+        </a>
+    <% } %>
+
+    <a href="/logout">🚪 Logout</a>
 </div>
 
-  <div class="main">
-    <h1>💬 Hubungkan ke WhatsApp</h1>
 
-    <form action="/reset-auth" method="POST" style="text-align: center; margin-top: 20px;">
-  <button type="submit" style="
-    background-color: #dc3545; 
-    color: white; 
-    border: none; 
-    padding: 10px 20px; 
-    font-size: 16px; 
-    border-radius: 5px; 
-    cursor: pointer;">
-    🔄 Reset & Generate QR Baru
-  </button>
-</form>
+<!-- ===== MAIN WRAPPER ===== -->
+<div class="main">
+  <h1>💬 Hubungkan ke WhatsApp (Multi Session)</h1>
 
-
-   <div id="qrcode">
-  <% if (qr) { %>
-    <img src="<%= qr %>" alt="QR Code" width="250" />
-  <% } else { %>
-    <div>QR belum tersedia.</div>
-  <% } %>
+  <div id="sessions" style="display: flex; justify-content: center; flex-wrap: wrap;">
+  <p>⏳ Memuat status koneksi...</p>
 </div>
 
-
-
-    <div class="status" style="color: <%= isConnected ? 'green' : 'orange' %>">
-  <%= isConnected ? '✅ Terhubung ke WhatsApp!' : '⏳ Belum terhubung. Silakan scan QR.' %>
 </div>
 
-<div class="info-text">
-  <% if (isConnected && connectedNumber) { %>
-    Terhubung ke: <a href="https://wa.me/<%= connectedNumber %>" target="_blank">+<%= connectedNumber %></a><br>
-    QR tetap ditampilkan sebagai informasi. Tidak perlu scan ulang jika sudah terhubung.
-  <% } %>
-</div>
+<script>
+  // Reload otomatis setiap 10 detik
+  setTimeout(() => location.reload(), 10000);
+
+</script>
+
+<script>
+// === Dropdown menu existing ===
+document.querySelectorAll('.toggle-submenu').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const submenu=btn.nextElementSibling;
+    const arrow=btn.querySelector('.toggle-arrow');
+    submenu.classList.toggle('open');
+    arrow.classList.toggle('rotate');
+  });
+});
+
+// === Toggle AI status ===
+async function refreshAIStatus() {
+  const res = await fetch('/api/toggle-ai');
+  const data = await res.json();
+  const toggle = document.getElementById('toggleAI');
+  toggle.checked = data.ai_enabled;
+}
+
+async function toggleAI() {
+  const toggle = document.getElementById('toggleAI');
+  const enabled = toggle.checked;
+  await fetch('/api/toggle-ai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled })
+  });
+  alert(`🤖 Auto Reply AI sekarang ${enabled ? 'AKTIF' : 'NONAKTIF'}`);
+}
+
+// load saat awal
+document.addEventListener('DOMContentLoaded', () => {
+  refreshAIStatus();
+  document.getElementById('toggleAI').addEventListener('change', toggleAI);
+});
+</script>
+
+<script>
+async function loadConnectStatus() {
+  try {
+    const res = await fetch('/api/connect');
+    const data = await res.json();
+    const container = document.getElementById('sessions');
+
+    if (!data.success) {
+      container.innerHTML = `<p>❌ Gagal memuat data koneksi.</p>`;
+      return;
+    }
+
+    container.innerHTML = data.data.map(s => `
+      <div class="session">
+        <h3>${s.name}</h3>
+        ${
+          s.connected
+            ? `<div class="connected">✅ Terhubung ke <br>${s.number || '-'}</div>`
+            : s.qr
+              ? `<img src="${s.qr}" alt="QR Code" />
+                 <div class="not-connected">📱 Scan QR untuk login</div>`
+              : `<div class="not-connected">⏳ Menunggu QR muncul...</div>`
+        }
+      </div>
+    `).join('');
+  } catch (err) {
+    document.getElementById('sessions').innerHTML = `<p>❌ Error: ${err.message}</p>`;
+  }
+}
+
+// Jalankan otomatis saat halaman load
+document.addEventListener('DOMContentLoaded', () => {
+  loadConnectStatus();
+  setInterval(loadConnectStatus, 10000); // refresh tiap 10 detik
+});
+</script>
 
 
-    
-
-    
-
-
-
-
-    <script>
-      // Auto-refresh QR code setiap 10 detik
-      setTimeout(() => location.reload(), 10000);
-    </script>
-  </div>
 </body>
 </html>

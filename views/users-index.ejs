@@ -11,62 +11,137 @@
       min-height: 100vh;
       background-color: #f0f2f5;
     }
+
+/* ===== SIDEBAR ===== */
     .sidebar {
-      width: 220px;
+      width: 240px;
       background-color: #343a40;
       color: #fff;
       display: flex;
       flex-direction: column;
       padding: 20px;
     }
+
     .sidebar h2 {
       margin-bottom: 30px;
       font-size: 22px;
       color: #ffc107;
       text-align: center;
     }
-    .sidebar a {
+
+    .sidebar a,
+    .sidebar .menu-title,
+    .sidebar button {
       color: #ccc;
       text-decoration: none;
-      margin: 10px 0;
-      padding: 10px;
-      border-radius: 4px;
+      margin: 6px 0;
+      padding: 10px 12px;
+      border-radius: 6px;
       display: block;
-      transition: 0.3s;
+      background: none;
+      border: none;
+      text-align: left;
+      width: 100%;
+      transition: background 0.3s, color 0.3s;
+      cursor: pointer;
     }
-    .sidebar a:hover, .sidebar a.active {
+
+    .sidebar a:hover,
+    .sidebar a.active,
+    .sidebar .menu-title:hover,
+    .sidebar button:hover {
       background-color: #495057;
       color: #fff;
     }
+
+    .menu-group {
+      margin-bottom: 12px;
+    }
+
+    .menu-title {
+      font-weight: bold;
+      font-size: 15px;
+      color: #ffc107;
+      margin-bottom: 5px;
+    }
+
+    .submenu {
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+
+    .submenu.open {
+      display: flex;
+    }
+
+    .submenu a {
+      font-size: 14px;
+      color: #ccc;
+      margin: 5px 0;
+      padding-left: 25px;
+    }
+
+    .submenu a:hover {
+      color: #fff;
+    }
+
+    .sub-submenu {
+      margin-left: 15px;
+      padding-left: 10px;
+      border-left: 1px dashed #666;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sub-submenu a {
+      font-size: 13.5px;
+      color: #bbb;
+      margin: 3px 0;
+    }
+
+    .sub-submenu a:hover {
+      color: #fff;
+    }
+
+    .toggle-arrow {
+      float: right;
+      font-size: 12px;
+      transition: transform 0.3s;
+    }
+
+    .rotate {
+      transform: rotate(180deg);
+    }
+
     .main { flex: 1; padding: 30px; }
     h1 { margin-bottom: 20px; color: #333; }
+
     .add-btn {
       display: inline-block;
       margin-bottom: 20px;
       padding: 10px 16px;
       background-color: #28a745;
       color: white;
-      text-decoration: none;
       border-radius: 5px;
       font-weight: bold;
+      text-decoration: none;
     }
     .add-btn:hover { background-color: #218838; }
+
     .prompt-list {
       background-color: #fff;
       padding: 20px;
       border-radius: 8px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
+
     .prompt-item {
       border-bottom: 1px solid #eee;
       padding: 15px 0;
     }
     .prompt-item:last-child { border-bottom: none; }
-    .kategori {
-      font-weight: bold;
-      color: #007bff;
-      margin-bottom: 5px;
-    }
     .content { margin: 5px 0; color: #555; }
     .actions a {
       margin-right: 10px;
@@ -74,54 +149,165 @@
       color: #007bff;
     }
     .actions a:hover { text-decoration: underline; }
-    @media (max-width: 768px) {
-      body { flex-direction: column; }
-      .sidebar {
-        width: 100%;
-        flex-direction: row;
-        justify-content: space-around;
-        padding: 10px;
-      }
-      .sidebar h2 { display: none; }
-      .main { padding: 20px; }
-    }
   </style>
 </head>
 <body>
-  <div class="sidebar">
-  <h2>📚 Boothlab</h2>
-  <a href="/users" class="active">👤 Users</a>
-  <a href="/context">📋 Context List</a>
-  <a href="/system_prompt">🧠 System Prompt</a>
-  <a href="/unanswered">❌ Pesan error</a>
-  <a href="/connect" target="_blank">💬 Hubungkan Ke WhatsApp</a>
-  <a href="/logout">🚪 Logout</a>  <!-- Tambahkan ini -->
+
+<% const role = session.user.role; %>
+
+<div class="sidebar">
+    <h2>📚  waserver boothlab </h2>
+
+    <!-- User login -->
+    <div style="color:#ffc107; font-size:14px; margin-bottom:15px;">
+        🔐 Login sebagai: <br>
+        <strong><%= session.user.username %></strong>
+    </div>
+
+    <!-- MENU ADMIN -->
+    <% if (role === 'admin') { %>
+        <a href="/users" class="<%= title.includes('Users') ? 'active' : '' %>">👤 Users</a>
+    <% } %>
+
+    <!-- ============================= -->
+    <!--       CONTEXT MENU           -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+        <a href="/context?departemen=Semua"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+    <% if (role === 'support') { %>
+        <a href="/context?departemen=Teknikal Support"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+    <% if (role === 'marketing') { %>
+        <a href="/context?departemen=Marketing"
+           class="<%= title.includes('Context') ? 'active' : '' %>">
+           📄 Context
+        </a>
+    <% } %>
+
+
+    <!-- ============================= -->
+    <!--        AI SETTINGS (ADMIN)   -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+    <div class="menu-group">
+        <button class="menu-title toggle-submenu">
+            🤖 AI Settings
+            <span class="toggle-arrow">▼</span>
+        </button>
+
+        <div class="submenu <%= ['System','Error'].some(x => title.includes(x)) ? 'open' : '' %>">
+            <a href="/system_prompt"
+              class="<%= title.includes('System') ? 'active' : '' %>">🧠 System Prompt</a>
+
+            <a href="/unanswered"
+              class="<%= title.includes('Error') ? 'active' : '' %>">❌ Pesan Error</a>
+        </div>
+    </div>
+    <% } %>
+
+
+    <!-- ============================= -->
+    <!--          CHAT MENU            -->
+    <!-- ============================= -->
+
+    <% if (role === 'admin') { %>
+        <a href="/history"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+    <% if (role === 'support') { %>
+        <a href="/history?departemen=Teknikal Support"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+    <% if (role === 'marketing') { %>
+        <a href="/history?departemen=Marketing"
+           class="<%= title.includes('History') ? 'active' : '' %>">
+            📜 Chat
+        </a>
+    <% } %>
+
+
+    <% if (role === 'admin') { %>
+        <a href="/connect" class="<%= title.includes('Connect') ? 'active' : '' %>">
+            💬 Hubungkan Ke WhatsApp
+        </a>
+    <% } %>
+
+    <a href="/logout">🚪 Logout</a>
 </div>
 
+<div class="main">
+  <h1>👤 Daftar Users</h1>
+  
+  <!-- Tombol Tambah ke halaman form -->
+  <a class="add-btn" href="/users/add">➕ Tambah User Baru</a>
 
-  <div class="main">
-    <h1>👤 Daftar Users</h1>
-    <a class="add-btn" href="/users/add">➕ Tambah User Baru</a>
+  <div class="prompt-list" id="userList"></div>
+</div>
 
-    <div class="prompt-list">
-      <% if (users.length === 0) { %>
-        <p>Tidak ada user.</p>
-      <% } else { %>
-        <% users.forEach(u => { %>
-          <div class="prompt-item">
-            <div class="kategori">ID: <%= u.id %></div>
-            <div class="content">Username: <%= u.username %></div>
-            <div class="content">
-              Dibuat: <%= u.created_at ? new Date(u.created_at).toLocaleString('id-ID') : '-' %>
-            </div>
-            <div class="actions">
-              <a href="/users/edit/<%= u.id %>">✏️ Edit</a>
-              <a href="/users/delete/<%= u.id %>" onclick="return confirm('Hapus user ini?')">🗑️ Hapus</a>
-            </div>
-          </div>
-        <% }) %>
-      <% } %>
-    </div>
-  </div>
+<script>
+async function loadUsers() {
+  const res = await fetch("/api/users");
+  const data = await res.json();
+
+  if (!data.success) {
+    document.getElementById("userList").innerHTML = "Gagal memuat data.";
+    return;
+  }
+
+  let html = "";
+  data.users.forEach(u => {
+    html += `
+      <div class="prompt-item">
+        <div class="content">Username: ${u.username}</div>
+        <div class="content">Role: ${u.role}</div>
+        <div class="actions">
+          <a href="/users/edit/${u.id}">✏️ Edit</a>
+          <a href="#" onclick="deleteUser(${u.id})">🗑️ Hapus</a>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById("userList").innerHTML = html;
+}
+
+async function deleteUser(id) {
+  if (!confirm("Hapus user ini?")) return;
+  const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
+  const data = await res.json();
+  alert(data.message);
+  loadUsers();
+}
+
+loadUsers();
+</script>
+<script>
+  // === Dropdown menu existing ===
+document.querySelectorAll('.toggle-submenu').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const submenu=btn.nextElementSibling;
+    const arrow=btn.querySelector('.toggle-arrow');
+    submenu.classList.toggle('open');
+    arrow.classList.toggle('rotate');
+  });
+});
+</script>
+
 </body>
 </html>

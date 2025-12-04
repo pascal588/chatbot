@@ -4,97 +4,28 @@
   <meta charset="UTF-8">
   <title><%= prompt.id ? 'Edit' : 'Tambah' %> Prompt</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: 'Segoe UI', sans-serif;
-      background-color: #f8f9fa;
-      padding: 40px;
-      color: #333;
-    }
-
-    h1 {
-      margin-bottom: 30px;
-      color: #333;
-    }
-
-    form {
-      background-color: #fff;
-      padding: 25px;
-      border-radius: 8px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-      max-width: 600px;
-      margin-bottom: 20px;
-    }
-
-    label {
-      display: block;
-      margin-bottom: 8px;
-      font-weight: 600;
-    }
-
-    select,
-    textarea {
-      width: 100%;
-      padding: 10px;
-      border-radius: 5px;
-      border: 1px solid #ccc;
-      margin-bottom: 20px;
-      font-size: 16px;
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 120px;
-    }
-
-    button[type="submit"] {
-      background-color: #28a745;
-      color: white;
-      padding: 10px 20px;
-      border: none;
-      font-size: 16px;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-
-    button[type="submit"]:hover {
-      background-color: #218838;
-    }
-
-    a {
-      display: inline-block;
-      margin-top: 10px;
-      text-decoration: none;
-      color: #007bff;
-      font-weight: 500;
-    }
-
-    a:hover {
-      text-decoration: underline;
-    }
-
-    @media (max-width: 600px) {
-      body {
-        padding: 20px;
-      }
-
-      form {
-        padding: 20px;
-      }
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background-color: #f8f9fa; padding: 40px; color: #333; }
+    h1 { margin-bottom: 30px; color: #333; }
+    form { background-color: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); max-width: 600px; margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; font-weight: 600; }
+    select, textarea { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; margin-bottom: 20px; font-size: 16px; }
+    textarea { resize: vertical; min-height: 120px; }
+    button[type="submit"] { background-color: #28a745; color: white; padding: 10px 20px; border: none; font-size: 16px; border-radius: 5px; cursor: pointer; }
+    button[type="submit"]:hover { background-color: #218838; }
+    a { display: inline-block; margin-top: 10px; text-decoration: none; color: #007bff; font-weight: 500; }
+    a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
 
   <h1><%= prompt.id ? '✏️ Edit' : '➕ Tambah' %> Prompt</h1>
 
-  <form method="POST" action="<%= action %>">
-    
+  <form id="contextForm">
+    <!-- tampilkan departemen -->
+    <p><b>Departemen:</b> <%= prompt.departemen %></p>
+    <input type="hidden" name="departemen" value="<%= prompt.departemen %>">
+
     <label for="kategori">Kategori:</label>
     <select name="kategori" id="kategori" required>
       <option value="">-- Pilih Kategori --</option>
@@ -104,13 +35,44 @@
       <option value="tutorial" <%= prompt.kategori === 'tutorial' ? 'selected' : '' %>>Tutorial</option>
     </select>
 
-    <label for="content">Konten:</label>
-    <textarea name="context" id="context" required><%= prompt.contextt || '' %></textarea>
+    <label for="context">Konten:</label>
+    <textarea name="context" id="context" required><%= prompt.context || '' %></textarea>
 
     <button type="submit">💾 Simpan</button>
   </form>
 
   <a href="/context">⬅️ Kembali ke Daftar Prompt</a>
+
+  <script>
+    document.getElementById('contextForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const form = e.target;
+      const data = Object.fromEntries(new FormData(form).entries());
+      const isEdit = <%= !!prompt.id %>;
+
+      const url = isEdit ? `/api/context/<%= prompt.id %>` : '/api/context';
+      const method = isEdit ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+        alert(result.message || (result.success ? 'Berhasil disimpan' : 'Gagal menyimpan'));
+
+        if (result.success) {
+          window.location.href = '/context';
+        }
+      } catch (err) {
+        console.error(err);
+        alert('❌ Terjadi kesalahan saat menyimpan data.');
+      }
+    });
+  </script>
 
 </body>
 </html>

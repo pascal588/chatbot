@@ -4,28 +4,22 @@
   <meta charset="UTF-8">
   <title><%= user && user.id ? 'Edit' : 'Tambah' %> User</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Segoe UI', sans-serif;
       background-color: #f8f9fa;
       padding: 40px;
       color: #333;
     }
-    h1 { margin-bottom: 30px; color: #333; }
+    h1 { margin-bottom: 30px; }
     form {
       background-color: #fff;
       padding: 25px;
       border-radius: 8px;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
       max-width: 600px;
-      margin-bottom: 20px;
     }
-    label {
-      display: block;
-      margin-bottom: 8px;
-      font-weight: 600;
-    }
-    input {
+    label { display: block; margin-bottom: 8px; font-weight: 600; }
+    input, select {
       width: 100%;
       padding: 10px;
       border-radius: 5px;
@@ -38,43 +32,79 @@
       color: white;
       padding: 10px 20px;
       border: none;
-      font-size: 16px;
       border-radius: 5px;
       cursor: pointer;
+      font-size: 16px;
     }
     button[type="submit"]:hover { background-color: #218838; }
-    a {
-      display: inline-block;
-      margin-top: 10px;
-      text-decoration: none;
-      color: #007bff;
-      font-weight: 500;
-    }
+    a { color: #007bff; text-decoration: none; margin-top: 10px; display: inline-block; }
     a:hover { text-decoration: underline; }
-    @media (max-width: 600px) {
-      body { padding: 20px; }
-      form { padding: 20px; }
-    }
   </style>
 </head>
 <body>
 
   <h1><%= user && user.id ? '✏️ Edit' : '➕ Tambah' %> User</h1>
 
-  <form method="POST" action="<%= user && user.id ? '/users/edit/' + user.id : '/users/add' %>">
-    
+  <form id="userForm">
+    <input type="hidden" id="userId" value="<%= user?.id || '' %>">
+
     <label for="username">Username:</label>
-    <input type="text" name="username" id="username" value="<%= user && user.username ? user.username : '' %>" required>
+    <input type="text" id="username" value="<%= user?.username || '' %>" required>
 
     <label for="password">Password:</label>
-    <input type="password" name="password" id="password" <%= user && user.id ? '' : 'required' %>>
+    <input type="password" id="password" placeholder="<%= user?.id ? 'Kosongkan jika tidak diubah' : '' %>" <%= user?.id ? '' : 'required' %>>
+
+    <label for="role">Role:</label>
+    <select id="role" required>
+      <option value="">-- Pilih Role --</option>
+      <option value="admin" <%= user?.role === 'admin' ? 'selected' : '' %>>Admin</option>
+      <option value="support" <%= user?.role === 'support' ? 'selected' : '' %>>Support</option>
+      <option value="marketing" <%= user?.role === 'marketing' ? 'selected' : '' %>>Marketing</option>
+    </select>
 
     <button type="submit">💾 Simpan</button>
   </form>
 
   <a href="/users">⬅️ Kembali ke Daftar Users</a>
 
+  <script>
+    document.getElementById('userForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
 
+      const id = document.getElementById('userId').value;
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const role = document.getElementById('role').value;
 
+      if (!username || !role) {
+        alert('⚠️ Harap isi semua field wajib.');
+        return;
+      }
+
+      const payload = { username, password, role };
+      let url = '/api/users';
+      let method = 'POST';
+
+      if (id) {
+        url = `/api/users/${id}`;
+        method = 'PUT';
+      }
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        alert('✅ ' + data.message);
+        window.location.href = '/users';
+      } else {
+        alert('❌ ' + (data.message || 'Terjadi kesalahan'));
+      }
+    });
+  </script>
 </body>
 </html>

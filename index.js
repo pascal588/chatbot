@@ -1,31 +1,141 @@
+// ===============================
+// SETUP & IMPORT
+// ===============================
 require('dotenv').config();
+const crypto = require("crypto");
 const express = require('express');
 const app = express();
 const path = require('path');
-const bodyParser = require('body-parser');
-const { Client, LocalAuth } = require('whatsapp-web.js');
-const qrcodeTerminal = require('qrcode-terminal');
-const QRCode = require('qrcode');
 const axios = require('axios');
 const mysql = require('mysql2/promise');
 const session = require('express-session');
+const fs = require('fs');
+const QRCode = require('qrcode');
+const qrcodeTerminal = require('qrcode-terminal');
+const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
+
+// ===============================
+// MULTI SESSION SUPPORT
+// ===============================
+const SESSIONS = ['session2'];
+let waClients = {};       // simpan semua instance WAWebJS
+let qrCodes = {};         // simpan QR masing-masing session
+let connectionStatus = {}; // status koneksi tiap sesi
+
+
+// Buat variabel-variabel ini global agar bisa diakses oleh API
+global.SESSIONS = SESSIONS;
+global.waClients = waClients;
+global.qrCodes = qrCodes;
+global.connectionStatus = connectionStatus;
+
+
+// ===============================
+// EXPRESS SETUP (PASTIKAN DI AWAL)
+// ===============================
+app.use(express.json({ limit: "200mb" }));
+app.use(express.urlencoded({ extended: true, limit: "200mb" }));
+
+// Static file dan view engine
+app.use(express.static(path.join(__dirname, 'public')));
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+
+// ===============================
+// SESSION SETUP
+// ===============================
+app.use(session({
+  secret: 'rahasia-super-aman',
+  resave: false,
+  saveUninitialized: false
+}));
+
+// ✅ Tambahkan ini setelah session diaktifkan
+app.use((req, res, next) => {
+  res.locals.session = req.session;
+  next();
+});
+
+const webAuth = require("./src/web/auth");
+app.use("/", webAuth);
+
+
+// ✅ Tambahkan setelah res.locals.session
+app.use((req, res, next) => {
+  // API tidak perlu redirect login (biar fetch() tidak error)
+  if (req.path.startsWith('/api/')) return next();
+
+  // Jika user sudah login
+  if (req.session.user) return next();
+
+  // Boleh akses login page dan root
+  if (req.path === '/login' || req.path === '/') return next();
+
+  // Selain itu redirect ke login
+  return res.redirect('/login');
+});
+
+
+// ===============================
+// ROUTE IMPORT
+// ===============================
+
+
+// ✅ API (Publik / tanpa login)
+const APIusers = require("./src/api/APIusers");
+app.use("/api", APIusers);
+
+const APIcontext = require("./src/api/APIcontext");
+app.use("/api", APIcontext);
+
+const APIsystemPrompt = require("./src/api/APIsystemPrompt");
+app.use("/api", APIsystemPrompt);
+
+const APIchatHistory = require("./src/api/APIchatHistory");
+app.use("/api", APIchatHistory);
+
+const APIunanswered = require("./src/api/APIunanswered");
+app.use("/api", APIunanswered);
+
+const APIconnect = require("./src/api/APIconnect");
+app.use("/api", APIconnect);
+
+const APIsendwa = require("./src/api/APIsendwa");
+app.use("/api", APIsendwa);
+
+const APItoggleAI = require("./src/api/APItoggleAI");
+app.use("/api", APItoggleAI);
 
 
 
 
-let currentQR = null;
-let isConnected = false;
-let connectedNumber = null;
 
-// ✅ Import route 
-const authRoutes = require('./auth');
-const crudRoutes = require('./crud');
+// Web Users (EJS)
+const webUsers = require("./src/web/users"); 
+app.use("/", webUsers);
+
+const webSystemPrompt = require("./src/web/systemPrompt");
+app.use("/", webSystemPrompt);
+
+const webContext = require("./src/web/context");
+app.use("/", webContext);
+
+const webChatHistory = require("./src/web/chatHistory");
+app.use("/", webChatHistory);
+
+const webUnanswered = require("./src/web/unanswered");
+app.use("/", webUnanswered);
+
+const webConnect = require("./src/web/connect");
+app.use("/", webConnect);
 
 
-// ✅ Database pool (lebih cepat)
+// ===============================
+// DB CONNECTION
+// ===============================
 const db = mysql.createPool({
     host: process.env.DB_HOST,
-    port: process.env.DB_PORT, // <— ini kalau beda port
+    port: process.env.DB_PORT,
     user: process.env.DB_USER,
     password: process.env.DB_PASS,
     database: process.env.DB_NAME,
@@ -34,71 +144,95 @@ const db = mysql.createPool({
     queueLimit: 0
 });
 
-
-// ✅ Simpan session WA (tidak hapus auth)
-const client = new Client({
-    authStrategy: new LocalAuth({ dataPath: path.join(__dirname, '.wwebjs_auth') })
-});
-
-// ✅ EJS setup
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
-
-
-app.use(session({
-    secret: 'rahasia-super-aman', // ganti dengan string random
-    resave: false,
-    saveUninitialized: false
-}));
-
-// Middleware untuk proteksi route
-app.use((req, res, next) => {
-    // Kalau sudah login, lanjut
-    if (req.session.user) {
-        return next();
+db.on?.('error', (err) => {
+    console.error('❌ Koneksi DB error:', err);
+    if (err.code === 'PROTOCOL_CONNECTION_LOST') {
+        console.log("🔄 DB terputus, pool akan reconnect otomatis...");
     }
-
-    // Boleh akses halaman login dan /
-    if (req.path === '/login' || req.path === '/') {
-        return next();
-    }
-
-    // Kalau belum login, redirect ke login
-    res.redirect('/login');
 });
-
-
-app.use('/', authRoutes);
-app.use('/', crudRoutes);
-
-
-
-
 
 
 // ===============================
-// SYSTEM PROMPT (pakai cache)
+// GLOBAL CONFIG FOR AI ON/OFF
+// ===============================
+const CONFIG_PATH = path.join(__dirname, "config.json");
+
+// baca status awal
+let aiEnabled = true;
+if (fs.existsSync(CONFIG_PATH)) {
+  const raw = JSON.parse(fs.readFileSync(CONFIG_PATH));
+  aiEnabled = raw.ai_enabled;
+}
+
+// fungsi untuk update config
+function setAIStatus(status) {
+  aiEnabled = status;
+  fs.writeFileSync(CONFIG_PATH, JSON.stringify({ ai_enabled: status }, null, 2));
+  console.log(`⚙️ AI Auto Reply diubah menjadi: ${status ? 'ON' : 'OFF'}`);
+}
+
+// ===============================
+// CALL BIGMODEL (fungsi lama dipertahankan)
+// ===============================
+async function callBigModel(messages, retries = 3) {
+    const apiKey = process.env.BIGMODEL_API_KEY;
+    for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+            const response = await axios.post(
+                'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+                {
+                    model: "glm-4",
+                    messages,
+                    max_tokens: 900
+                },
+                {
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    timeout: 60000
+                }
+            );
+            return response.data.choices?.[0]?.message?.content || '';
+        } catch (err) {
+            console.error(`❌ BigModel gagal (percobaan ${attempt}):`, err.message);
+            if (attempt < retries) {
+                await new Promise(r => setTimeout(r, 2000));
+                continue;
+            }
+            return null;
+        }
+    }
+}
+
+// ===============================
+// SYSTEM PROMPT (fungsi lama dipertahankan)
 // ===============================
 let promptCache = { data: null, lastUpdate: 0 };
-
-async function getSystemPrompt() {
+async function getSystemPrompt(departemen) {
     const now = Date.now();
-    if (promptCache.data && (now - promptCache.lastUpdate) < 60000) {
-        return promptCache.data; // pakai cache 1 menit
+
+    // gunakan cache per departemen
+    if (promptCache[departemen] && (now - promptCache[departemen].lastUpdate) < 60000) {
+        return promptCache[departemen].data;
     }
 
-    const [introRows] = await db.query(`SELECT prompt FROM system_prompt ORDER BY id DESC LIMIT 1`);
+    // ambil system prompt sesuai departemen
+    const [introRows] = await db.query(
+        `SELECT prompt FROM system_prompt WHERE departemen = ? ORDER BY id DESC LIMIT 1`,
+        [departemen]
+    );
+
     const [rows] = await db.query(`
-        SELECT kategori, context FROM context 
-        WHERE kategori IN ('pricelist', 'faq', 'tutorial') 
+        SELECT kategori, context 
+        FROM context
+        WHERE departemen = ?
         ORDER BY kategori, id ASC
-    `);
+    `, [departemen]);
 
     let prompt = introRows.length > 0
         ? introRows[0].prompt + '\n\n'
-        : `Kamu adalah asisten virtual resmi Boothlab...`;
+        : `Kamu adalah asisten virtual Boothlab khusus departemen ${departemen}.`;
 
     const grouped = rows.reduce((acc, row) => {
         if (!acc[row.kategori]) acc[row.kategori] = [];
@@ -110,168 +244,463 @@ async function getSystemPrompt() {
         prompt += `📌 *${kategori.toUpperCase()}*\n${items.join('\n')}\n\n`;
     }
 
-    promptCache = { data: prompt, lastUpdate: now };
+    promptCache[departemen] = { data: prompt, lastUpdate: now };
+
     return prompt;
 }
 
-const chatHistory = {};
+
 function ringkasJawaban(teks) {
     return teks.length > 1500 ? teks.substring(0, 1400) + '...' : teks;
 }
 
 // ===============================
-// WHATSAPP BOT EVENTS
+// CEK & INSERT CONTACT OTOMATIS
 // ===============================
-client.on('qr', async (qr) => {
+async function ensureContactExists(nomer) {
+  try {
+    // cek apakah nomor sudah ada
+    const [rows] = await db.query(
+      "SELECT nomer FROM contact WHERE nomer = ?",
+      [nomer]
+    );
+
+    if (rows.length === 0) {
+      // insert jika tidak ada
+      await db.query(
+        "INSERT INTO contact (nomer, nama) VALUES (?, ?)",
+        [nomer, "Tidak diketahui"]
+      );
+      console.log(`📒 Contact baru ditambahkan: ${nomer}`);
+    }
+  } catch (err) {
+    console.error("❌ Gagal insert contact:", err.message);
+  }
+}
+
+async function getContactIdByNumber(nomer) {
+  const [rows] = await db.query("SELECT id FROM contact WHERE nomer = ?", [nomer]);
+  return rows.length ? rows[0].id : null;
+}
+
+// ===============================
+// INIT WA-WEBJS CLIENT
+// ===============================
+async function startSock(sessionName) {
+  console.log(`🚀 Memulai sesi ${sessionName}...`);
+
+  const client = new Client({
+    authStrategy: new LocalAuth({ clientId: sessionName }),
+    puppeteer: {
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    }
+  });
+
+  waClients[sessionName] = client;
+  connectionStatus[sessionName] = { connected: false, number: null };
+
+  // ===============================
+  // QR CODE
+  // ===============================
+  client.on('qr', async qr => {
     try {
-        const qrImageDataUrl = await QRCode.toDataURL(qr);
-        currentQR = qrImageDataUrl;
-        isConnected = false;
-        qrcodeTerminal.generate(qr, { small: true });
-        console.log('✅ Scan QR code di atas untuk login WhatsApp.');
+      const qrImage = await QRCode.toDataURL(qr);
+      qrCodes[sessionName] = qrImage;
+
+      console.log(`📱 [${sessionName}] QR baru siap, silakan scan di halaman /connect`);
+      qrcodeTerminal.generate(qr, { small: true });
     } catch (err) {
-        console.error('❌ Gagal buat QR image:', err.message);
+      console.error(`❌ [${sessionName}] Gagal buat QR image:`, err.message);
     }
-});
+  });
 
-client.on('ready', async () => {
-    isConnected = true;
-    const info = await client.info;
-    connectedNumber = info.wid.user;
-    console.log(`🤖 Bot siap digunakan! Terhubung ke nomor: ${connectedNumber}`);
-});
+  // ===============================
+  // BERHASIL TERHUBUNG
+  // ===============================
+  client.on('ready', () => {
+    const number = client.info.wid.user;
+    connectionStatus[sessionName] = { connected: true, number };
+    console.log(`✅ [${sessionName}] Terhubung ke nomor ${number}`);
+  });
 
-client.on('message', async (message) => {
-    if (message.fromMe) return;
+  // ===============================
+// FUNGSI DETEKSI BALASAN AI TIDAK VALID
+// ===============================
+function isInvalidAIReply(reply) {
+  if (!reply) return true;
 
-    const userId = message.from;
-    const userMessage = message.body.trim();
-    if (!userMessage) return;
+  const invalidKeywords = [
+    "saya tidak mengerti",
+    "tidak mengerti",
+    "di luar konteks",
+    "hanya dapat menjawab",
+    "mohon lebih spesifik",
+    "tidak dipahami",
+    "di luar layanan",
+    "tidak memahami"
+  ];
 
-    if (!chatHistory[userId]) chatHistory[userId] = [];
-    chatHistory[userId].push({ role: 'user', content: userMessage });
+  const lower = reply.toLowerCase();
+  return invalidKeywords.some(k => lower.includes(k));
+}
 
-    if (chatHistory[userId].length > 10) {
-        chatHistory[userId] = chatHistory[userId].slice(-10);
-    }
+async function isAiEnabledForDepartemen(departemen) {
+  const [rows] = await db.query(
+    "SELECT ai_enabled FROM departemen WHERE departemen = ?",
+    [departemen]
+  );
+  return rows.length && rows[0].ai_enabled === 1;
+}
 
-    try {
-        const systemContent = await getSystemPrompt();
-        const messages = [
-            { role: "system", content: systemContent },
-            ...chatHistory[userId]
-        ];
-
-        const response = await axios.post(
-            'https://openrouter.ai/api/v1/chat/completions',
-            {
-                model: "openai/gpt-3.5-turbo",
-                messages
-            },
-            {
-                headers: {
-                    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
-
-        const reply = response.data.choices?.[0]?.message?.content || '';
-        const irrelevantTriggers = [
-            'maaf',
-            'saya hanya bisa membantu seputar layanan Boothlab',
-            'bukan bagian dari layanan Boothlab',
-            'silakan hubungi admin'
-        ];
-
-        const isIrrelevant = irrelevantTriggers.some(t => reply.toLowerCase().includes(t.toLowerCase()));
-
-        const finalReply = isIrrelevant
-            ? `😊 Untuk bantuan lebih lanjut, silakan hubungi admin: 👉 https://wa.me/6289516042702`
-            : ringkasJawaban(reply);
-
-        if (isIrrelevant) {
-            try {
-                const nomer = userId.replace('@c.us', '');
-                await db.query('INSERT INTO unanswered_messages (nomer, message) VALUES (?, ?)', [
-                    nomer,
-                    userMessage
-                ]);
-                console.log('📝 Pesan tidak terjawab disimpan:', userMessage);
-            } catch (err) {
-                console.error('❌ Gagal simpan pesan tidak terjawab:', err.message);
-            }
-        }
-
-        chatHistory[userId].push({ role: 'assistant', content: finalReply });
-        await message.reply(finalReply);
-
-    } catch (error) {
-        console.error('❌ Error OpenRouter:', error.response?.data || error.message);
-        await message.reply(`Untuk bantuan lebih lanjut, hubungi admin: 👉 https://wa.me/6289516042702`);
-    }
-});
-
-client.initialize();
 
 // ===============================
-// ROUTES
+// AUTO-REPLY + SIMPAN UNANSWERED
 // ===============================
-app.get('/unanswered', async (req, res) => {
-    try {
-        const [rows] = await db.query('SELECT * FROM unanswered_messages ORDER BY created_at DESC');
-        res.render('unanswered', { messages: rows });
-    } catch (err) {
-        console.error('❌ Gagal ambil data unanswered_messages:', err.message);
-        res.status(500).send('Terjadi kesalahan saat mengambil data.');
-    }
-});
+client.on('message', async msg => {
+  try {
+    const from = msg.from;
+    const text = msg.body?.trim() || "";
+    await ensureContactExists(from);
 
-app.get('/connect', (req, res) => {
-    res.render('connect', {
-        qr: currentQR,
-        isConnected,
-        connectedNumber
+    // Abaikan grup
+    if (msg.from.includes('@g.us')) return;
+
+    // Tentukan departemen
+    let departemen = null;
+    if (sessionName === 'session1') departemen = 'Teknikal Support';
+    if (sessionName === 'session2') departemen = 'Marketing';
+    if (sessionName === 'session3') departemen = 'API';
+
+    // ==============================
+    // 🔹 Jika pesan dikirim DARI KAMU (via HP/WA Web)
+    // ==============================
+    if (msg.fromMe) {
+  const cid = await getContactIdByNumber(msg.to);
+
+  await db.query(`
+    INSERT INTO historychat 
+    (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali, type)
+    VALUES (?, ?, ?, ?, 'me', NOW(), NOW(), NOW(), 'text')
+  `, [ cid, sessionName, departemen, text ]);
+
+  io.emit("newMessage", { nomer: msg.to, pesan: text, pengirim: "me", type: "text", waktu: new Date() });
+  return;
+}
+
+    // ==============================
+    // ⚠️ SESSION 3 (API ONLY) — tidak auto-reply
+    // ==============================
+    if (sessionName === 'session3') {
+      const cid = await getContactIdByNumber(from);
+
+      await db.query(`
+        INSERT INTO historychat
+        (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali, type)
+        VALUES (?, ?, ?, ?, 'user', NOW(), NOW(), NOW(), 'text')
+      `, [ cid, sessionName, departemen, text ]);
+
+      io.emit("newMessage", {
+        nomer: from,
+        pesan: text,
+        pengirim: "user",
+        type: "text",
+        waktu: new Date()
+      });
+
+      return;
+    }
+
+
+    // ==============================
+    // 🔹 Jika pesan dari USER (bukan kamu)
+    // ==============================
+    console.log(`💬 [${sessionName}] (${departemen}) Pesan masuk dari ${from}: ${text}`);
+
+    const cid = await getContactIdByNumber(from);
+
+      await db.query(`
+        INSERT INTO historychat
+        (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali)
+        VALUES (?, ?, ?, ?, 'user', NOW(), NOW(), NOW())
+      `, [ cid, sessionName, departemen, text ]);
+
+
+        await db.query(
+      "UPDATE contact SET unread = unread + 1 WHERE nomer = ?",
+      [from]
+    );
+
+
+    io.emit("newMessage", {
+      nomer: from,
+      pesan: text,
+      pengirim: "user",
+      type: "text",
+      waktu: new Date()
     });
+
+    // ===============================
+    // 📥 HANDLE PESAN MEDIA DARI CUSTOMER
+    // ===============================
+    if (msg.hasMedia) {
+        const media = await msg.downloadMedia();
+
+        const fileBase64 = media.data;
+        const mimeType = media.mimetype;
+        const fileName = media.filename || `file_${Date.now()}`;
+
+        let msgType = "document";
+        if (mimeType.startsWith("image")) msgType = "image";
+        if (mimeType.startsWith("video")) msgType = "video";
+        if (mimeType.startsWith("audio")) msgType = "audio";
+
+        // 🆕 Ambil contact_id dari tabel contact berdasarkan nomor pengirim
+        const contactId = await getContactIdByNumber(msg.from);
+
+        // Simpan ke database dengan contact_id (bukan nomer)
+        await db.query(`
+          INSERT INTO historychat
+          (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali,
+          type, mime, data, filename)
+          VALUES (?, ?, ?, ?, 'user', NOW(), NOW(), NOW(), ?, ?, ?, ?)
+        `, [
+          contactId,
+          sessionName,
+          departemen,
+          msg.caption || '',   // caption jika ada
+          msgType,
+          mimeType,
+          fileBase64,
+          fileName
+        ]);
+
+        // Kirim realtime ke UI
+        io.emit("newMessage", {
+          nomer: msg.from,
+          pesan: msg.caption || "",
+          pengirim: "user",
+          type: msgType,
+          waktu: new Date(),
+          filename: fileName
+        });
+
+        console.log(`📥 Media masuk (${msgType}) dari ${msg.from} tersimpan ke DB.`);
+
+        // Untuk session3: stop di sini (tidak auto-reply)
+        if (sessionName === 'session3') return;
+
+        // lanjut proses AI reply jika perlu (hanya caption)
+        if (!msg.caption) return; // kalau foto tanpa caption, jangan kirim ke AI
+        // NOTE: setelah ini lanjut ke bagian AI reply di kode kamu
+      }
+
+
+
+    // Proses AI reply seperti biasa...
+    const systemPrompt = await getSystemPrompt(departemen);
+    const userMessages = [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: text }
+    ];
+
+    // Cek AI berdasarkan departemen
+      const ai_on = await isAiEnabledForDepartemen(departemen);
+
+      if (!ai_on) {
+        console.log(`🤖 [${sessionName}] AI dimatikan untuk departemen ${departemen}, pesan dari ${from} tidak dijawab.`);
+        return;
+      }
+
+
+    const aiReply = await callBigModel(userMessages);
+    if (aiReply && !isInvalidAIReply(aiReply)) {
+
+    const replyText = ringkasJawaban(aiReply);
+
+    // Kirim pesan balasan ke user
+    await client.sendMessage(from, replyText);
+
+    // 🆕 Ambil ID contact berdasarkan nomor pengirim
+    const contactId = await getContactIdByNumber(from);
+
+    // Simpan ke database pakai contact_id, bukan nomer
+    await db.query(`
+      INSERT INTO historychat 
+      (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali)
+      VALUES (?, ?, ?, ?, 'me', NOW(), NOW(), NOW())
+    `, [ contactId, sessionName, departemen, replyText ]);
+
+    // Emit realtime ke UI agar muncul langsung
+    io.emit("newMessage", {
+      nomer: from,            // tetap kirim nomer ke frontend untuk identifikasi
+      pesan: replyText,
+      pengirim: "me",
+      type: "text",
+      waktu: new Date()
+    });
+
+    console.log(`🤖 [${sessionName}] Balasan dikirim ke ${from}`);
+  }
+
+
+  } catch (err) {
+    console.error(`❌ [${sessionName}] Gagal proses pesan:`, err.message);
+  }
 });
 
-const fs = require('fs');
 
-app.post('/reset-auth', async (req, res) => {
-    try {
-        const authPath = path.join(__dirname, '.wwebjs_auth');
 
-        // Stop dulu client
-        await client.destroy();
-        console.log('🛑 Client WhatsApp dimatikan.');
 
-        // Hapus folder auth
+
+  // ===============================
+  // HANDLE DISCONNECT
+  // ===============================
+  client.on('disconnected', async reason => {
+    console.log(`❌ [${sessionName}] Terputus: ${reason}`);
+
+    connectionStatus[sessionName] = { connected: false, number: null };
+    delete qrCodes[sessionName];
+
+    if (reason === 'LOGOUT' || reason.includes('logged out')) {
+      try {
+        console.log(`🧹 [${sessionName}] Deteksi logout, menghapus auth lama...`);
+        const authPath = path.join(__dirname, `.wwebjs_auth/session-${sessionName}`);
+
         if (fs.existsSync(authPath)) {
-            fs.rmSync(authPath, { recursive: true, force: true });
-            console.log('🧹 Folder .wwebjs_auth berhasil dihapus.');
+          fs.rmSync(authPath, { recursive: true, force: true });
+          console.log(`🗑️ [${sessionName}] Auth lama dihapus.`);
         }
 
-        // Reset variabel status
-        currentQR = null;
-        isConnected = false;
-        connectedNumber = null;
+        await new Promise(r => setTimeout(r, 2000));
 
-        // Start ulang client
-        client.initialize();
-        console.log('♻️ Client WhatsApp diinisialisasi ulang.');
+        console.log(`🔄 [${sessionName}] Restart session...`);
+        await startSock(sessionName);
 
-        res.redirect('/connect');
-    } catch (err) {
-        console.error('❌ Gagal reset auth:', err.message);
-        res.status(500).send('Gagal reset auth.');
+      } catch (err) {
+        console.error(`❌ [${sessionName}] Gagal auto-reset:`, err.message);
+      }
+    } else {
+      console.log(`⚠️ [${sessionName}] Terputus: ${reason}`);
     }
+  });
+
+  await client.initialize();
+}
+
+app.get('/reset-auth/:session', async (req, res) => {
+  try {
+    const { session } = req.params;
+    const authPath = path.join(__dirname, `.wwebjs_auth/session-${session}`);
+
+    // Kirim respon dulu agar browser tidak timeout
+    res.send(`🔄 Reset sedang diproses untuk ${session}. Tunggu beberapa detik...`);
+
+    // Lanjut proses di background (tidak blokir fetch)
+    setTimeout(async () => {
+      try {
+        if (fs.existsSync(authPath)) {
+          fs.rmSync(authPath, { recursive: true, force: true });
+          console.log(`🗑️ Auth ${session} dihapus.`);
+        }
+
+        if (waClients[session]) {
+          await waClients[session].destroy();
+          delete waClients[session];
+          connectionStatus[session] = { connected: false, number: null };
+          delete qrCodes[session];
+        }
+
+        console.log(`🚀 Restarting session ${session}...`);
+        await startSock(session);
+      } catch (err) {
+        console.warn(`⚠️ Tidak bisa reset ${session}:`, err.message);
+      }
+    }, 500); // delay 0.5 detik supaya tidak blokir response
+
+  } catch (err) {
+    console.error('❌ Gagal reset auth:', err.message);
+    res.status(500).send('Terjadi kesalahan saat reset auth.');
+  }
+});
+
+// ===============================
+// SOCKET.IO REALTIME SETUP
+// ===============================
+const http = require('http');
+const { Server } = require('socket.io');
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  pingTimeout: 60000,       // default 20000 — terlalu singkat
+  pingInterval: 25000,      // jaga heartbeat supaya koneksi stabil
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"]
+  }
+});
+global.io = io; // supaya bisa diakses dari mana pun
+
+io.on("connection", (socket) => {
+  console.log("⚡ Client terhubung ke Socket.IO:", socket.id);
+
+  socket.on("disconnect", (reason) => {
+    console.log("❌ Client terputus:", socket.id, "Reason:", reason);
+  });
+
+  socket.on("error", (err) => {
+    console.error("⚠️ Socket error:", err);
+  });
 });
 
 
-
 // ===============================
-// START SERVER
+// START SERVER & MULTI BOT
 // ===============================
-app.listen(3000, () => {
-    console.log('🌐 Server berjalan di http://localhost:3000');
+server.listen(3000, () => {
+  console.log('🌐 Server berjalan di http://localhost:3000 (Realtime aktif)');
 });
+
+
+(async () => {
+  for (const s of SESSIONS) {
+    console.log(`🚀 Memulai ${s}...`);
+    let success = false;
+
+    // Jalankan sesi dan tunggu sampai login sukses atau gagal
+    await new Promise(async (resolve) => {
+      await startSock(s);
+
+      const checkStatus = setInterval(() => {
+        const status = connectionStatus[s];
+
+        if (status?.connected) {
+          console.log(`✅ ${s} berhasil terhubung ke nomor ${status.number}`);
+          success = true;
+          clearInterval(checkStatus);
+          resolve();
+        }
+
+        // Jika sesi gagal atau QR tidak diselesaikan setelah 90 detik
+        if (!status?.connected && !qrCodes[s]) {
+          console.log(`⚠️ ${s} gagal login atau QR tidak dipindai, lanjut ke sesi berikutnya...`);
+          clearInterval(checkStatus);
+          resolve();
+        }
+      }, 5000); // cek status tiap 5 detik
+
+      // timeout otomatis biar tidak stuck
+      setTimeout(() => {
+        if (!success) {
+          console.log(`⏰ Timeout: ${s} belum login setelah 2 menit, lanjut ke sesi berikutnya...`);
+          clearInterval(checkStatus);
+          resolve();
+        }
+      }, 120000);
+    });
+  }
+
+  console.log("✅ Semua sesi sudah diproses.");
+})();
+
+
