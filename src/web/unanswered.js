@@ -2,14 +2,14 @@
 const express = require("express");
 const router = express.Router();
 
-// ===============================
-// WEB ROUTE: /unanswered (Render saja)
-// ===============================
+// Render halaman unanswered
 router.get("/unanswered", (req, res) => {
+  const departemen_id = req.query.departemen_id || "Semua";
+
   res.render("unanswered", {
-    messages: [],                 // Kosong karena tidak ambil dari DB
-    currentDepartemen: "Semua",    // Default value
-    title: "Unanswered",
+    messages: [],
+    currentDepartemen: departemen_id,
+    title: "Unanswered"
   });
 });
 

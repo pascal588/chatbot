@@ -354,27 +354,23 @@ input:checked + .slider:before {
   <h1>❌ Pesan yang Tidak Terjawab</h1>
 
   <!-- ================= TAB BUTTON DEPARTEMEN ================= -->
-  <div class="tab-buttons">
+    <div class="tab-buttons">
+      <a href="/unanswered?departemen_id=Semua"
+        class="tab <%= currentDepartemen === 'Semua' ? 'active-tab' : '' %>">
+        📄 Semua Departemen
+      </a>
 
-    <!-- Semua -->
-    <a href="/unanswered?departemen=Semua"
-       class="tab <%= currentDepartemen === 'Semua' ? 'active-tab' : '' %>">
-       📄 Semua Departemen
-    </a>
+      <a href="/unanswered?departemen_id=8"
+        class="tab <%= currentDepartemen == 8 ? 'active-tab' : '' %>">
+        🔧 Teknikal Support
+      </a>
 
-    <!-- Teknikal -->
-    <a href="/unanswered?departemen=Teknikal Support"
-       class="tab <%= currentDepartemen === 'Teknikal Support' ? 'active-tab' : '' %>">
-       🔧 Teknikal Support
-    </a>
+      <a href="/unanswered?departemen_id=9"
+        class="tab <%= currentDepartemen == 9 ? 'active-tab' : '' %>">
+        📈 Marketing
+      </a>
+    </div>
 
-    <!-- Marketing -->
-    <a href="/unanswered?departemen=Marketing"
-       class="tab <%= currentDepartemen === 'Marketing' ? 'active-tab' : '' %>">
-       📈 Marketing
-    </a>
-
-  </div>
   <!-- ========================================================= -->
 
   
@@ -426,9 +422,12 @@ document.addEventListener('DOMContentLoaded', () => {
 // === Muat data unanswered dari API ===
 async function loadUnanswered() {
   const urlParams = new URLSearchParams(window.location.search);
-  const departemen = urlParams.get("departemen") || "Semua";
 
-  const res = await fetch(`/api/unanswered?departemen=${encodeURIComponent(departemen)}`, {
+  // 🔥 Ambil departemen_id dari URL
+  const departemen_id = urlParams.get("departemen_id") || "Semua";
+
+  // 🔥 Panggil API menggunakan departemen_id (bukan nama departemen lagi)
+  const res = await fetch(`/api/unanswered?departemen_id=${encodeURIComponent(departemen_id)}`, {
     credentials: 'include'
   });
 
@@ -436,14 +435,17 @@ async function loadUnanswered() {
   const container = document.getElementById("messageList");
   container.innerHTML = "";
 
+  // Jika tidak ada data
   if (!data.success || data.data.length === 0) {
     container.innerHTML = "<p>Tidak ada pesan yang belum terjawab.</p>";
     return;
   }
 
+  // 🔥 Render setiap pesan
   data.data.forEach(msg => {
     const div = document.createElement("div");
     div.className = "message-item";
+
     div.innerHTML = `
       <div class="nomer">
         📱 ${
@@ -453,11 +455,18 @@ async function loadUnanswered() {
                  ${msg.nomer}</a>`
             : "Tidak diketahui"
         }
-        <span style="color:#555; font-size:13px;"> — ${msg.departemen || 'None'}</span>
+
+        <!-- 🔥 Tampilkan nama departemen -->
+        <span style="color:#555; font-size:13px;"> — ${msg.departemen || 'Tidak diketahui'}</span>
       </div>
+
       <div class="content">${msg.message}</div>
-      <div class="timestamp">🕒 ${new Date(msg.created_at).toLocaleString('id-ID')}</div>
+
+      <div class="timestamp">
+        🕒 ${new Date(msg.created_at).toLocaleString('id-ID')}
+      </div>
     `;
+
     container.appendChild(div);
   });
 }
@@ -465,6 +474,7 @@ async function loadUnanswered() {
 // Jalankan saat halaman dimuat
 document.addEventListener("DOMContentLoaded", loadUnanswered);
 </script>
+
 
 </body>
 </html>

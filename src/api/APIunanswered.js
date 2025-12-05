@@ -4,7 +4,6 @@ const router = express.Router();
 const mysql = require("mysql2/promise");
 require("dotenv").config();
 
-// buat koneksi pool (boleh nanti diganti import db pool global)
 const db = mysql.createPool({
   host: process.env.DB_HOST,
   port: process.env.DB_PORT,
@@ -13,37 +12,40 @@ const db = mysql.createPool({
   database: process.env.DB_NAME,
 });
 
-// ===============================
-// GET /api/unanswered
-// ===============================
+// =======================================
+// GET /api/unanswered?departemen_id=9
+// =======================================
 router.get("/unanswered", async (req, res) => {
   try {
-    const departemen = req.query.departemen || "Semua";
+    const departemen_id = req.query.departemen_id || "Semua";
 
-    let query = "SELECT * FROM unanswered_messages";
+    let query = `
+      SELECT u.*, d.nama AS departemen 
+      FROM unanswered_messages u
+      LEFT JOIN departemen d ON u.departemen_id = d.id
+    `;
+
     let params = [];
 
-    if (departemen !== "Semua") {
-      query += " WHERE departemen = ?";
-      params.push(departemen);
+    if (departemen_id !== "Semua") {
+      query += " WHERE u.departemen_id = ?";
+      params.push(departemen_id);
     }
 
-    query += " ORDER BY created_at DESC";
+    query += " ORDER BY u.created_at DESC";
 
     const [rows] = await db.query(query, params);
+
     res.json({
       success: true,
-      departemen,
+      departemen_id,
       count: rows.length,
-      data: rows,
+      data: rows
     });
 
   } catch (err) {
-    console.error("❌ Gagal ambil data unanswered_messages:", err.message);
-    res.status(500).json({
-      success: false,
-      message: "Terjadi kesalahan saat mengambil data.",
-    });
+    console.error("❌ Gagal ambil unanswered:", err);
+    res.status(500).json({ success: false, message: "Server error" });
   }
 });
 

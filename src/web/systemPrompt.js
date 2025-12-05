@@ -1,24 +1,47 @@
 const express = require("express");
 const router = express.Router();
+const db = require("../db");
 
-// ======================
-// LIST SYSTEM PROMPT (Render saja)
-// ======================
+// =========================
+// LIST RENDER
+// =========================
 router.get("/system_prompt", (req, res) => {
   res.render("system-index", {
-    prompts: [],     // kosong karena tidak ambil dari DB
+    prompts: [],
     title: "System Prompt",
   });
 });
 
-// ======================
-// FORM EDIT SYSTEM PROMPT (Render saja)
-// ======================
-router.get("/system_prompt/edit/:id", (req, res) => {
+// =========================
+// FORM TAMBAH
+// =========================
+router.get("/system_prompt/new", (req, res) => {
   res.render("system-form", {
-    prompt: {},      // tidak ambil dari DB
-    action: "/system_prompt/edit/" + req.params.id,
-    title: "Edit System Prompt",
+    prompt: {
+      id: null,
+      prompt: "",
+      departemen_id: ""
+    },
+    action: "/system_prompt/new",
+    title: "Tambah System Prompt"
+  });
+});
+
+// =========================
+// FORM EDIT
+// =========================
+router.get("/system_prompt/edit/:id", async (req, res) => {
+  const id = req.params.id;
+
+  const [rows] = await db.query(
+    "SELECT * FROM system_prompt WHERE id = ?",
+    [id]
+  );
+
+  res.render("system-form", {
+    prompt: rows[0],              // 🔥 BERIKAN DATA KE FORM
+    action: "/system_prompt/edit/" + id,
+    title: "Edit System Prompt"
   });
 });
 

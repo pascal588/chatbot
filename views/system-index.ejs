@@ -509,7 +509,7 @@ async function loadPrompts() {
     list.innerHTML += `
       <div class="prompt-item">
         <div style="font-size:14px;font-weight:600;color:#007bff;margin-bottom:12px;">
-          Departemen: <span>${p.departemen}</span>
+          Departemen: <span>${p.departemen_nama || 'Tidak Ada'}</span>
         </div>
         <div>${p.prompt}</div>
         <div class="actions">

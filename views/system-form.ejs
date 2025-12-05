@@ -45,14 +45,16 @@
 
 <h1><%= prompt.id ? "✏️ Edit" : "➕ Tambah" %> System Prompt</h1>
 
-<form action="<%= action %>" method="POST">
+<form id="systemForm">
 
   <label>Departemen:</label>
-  <select name="departemen" required>
+  <select name="departemen_id" required>
     <option value="">-- Pilih Departemen --</option>
-    <option value="Umum" <%= prompt.departemen === "Umum" ? "selected" : "" %>>Umum</option>
-    <option value="Teknikal Support" <%= prompt.departemen === "Teknikal Support" ? "selected" : "" %>>Teknikal Support</option>
-    <option value="Marketing" <%= prompt.departemen === "Marketing" ? "selected" : "" %>>Marketing</option>
+
+    <option value="7" <%= prompt.departemen_id == 7 ? "selected" : "" %>>API</option>
+    <option value="8" <%= prompt.departemen_id == 8 ? "selected" : "" %>>Teknikal Support</option>
+    <option value="9" <%= prompt.departemen_id == 9 ? "selected" : "" %>>Marketing</option>
+
   </select>
 
   <label>Prompt:</label>
@@ -64,13 +66,15 @@
 <a href="/system_prompt">⬅ Kembali</a>
 
 <script>
-document.querySelector('form').addEventListener('submit', async (e) => {
+document.getElementById('systemForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const prompt = document.querySelector('textarea').value.trim();
-  const departemen = document.querySelector('select').value;
-  const id = "<%= prompt.id || '' %>";
 
-  const payload = { prompt, departemen };
+  const payload = {
+    prompt: document.querySelector('textarea').value.trim(),
+    departemen_id: document.querySelector('select').value
+  };
+
+  const id = "<%= prompt.id || '' %>";
   const url = id ? `/api/system_prompt/${id}` : '/api/system_prompt';
   const method = id ? 'PUT' : 'POST';
 
@@ -79,12 +83,13 @@ document.querySelector('form').addEventListener('submit', async (e) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   });
+
   const data = await res.json();
   alert(data.message);
+
   if (data.success) window.location.href = '/system_prompt';
 });
 </script>
-
 
 </body>
 </html>

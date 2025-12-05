@@ -17,7 +17,7 @@ const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 // ===============================
 // MULTI SESSION SUPPORT
 // ===============================
-const SESSIONS = ['session1', 'session2', 'session3'];
+const SESSIONS = ['session2'];
 let waClients = {};       // simpan semua instance WAWebJS
 let qrCodes = {};         // simpan QR masing-masing session
 let connectionStatus = {}; // status koneksi tiap sesi
@@ -283,6 +283,13 @@ async function getContactIdByNumber(nomer) {
   return rows.length ? rows[0].id : null;
 }
 
+const DEPT_NAME = {
+  8: "Teknikal Support",
+  9: "Marketing",
+  7: "API"
+};
+
+
 // ===============================
 // INIT WA-WEBJS CLIENT
 // ===============================
@@ -347,7 +354,7 @@ function isInvalidAIReply(reply) {
 
 async function isAiEnabledForDepartemen(departemen) {
   const [rows] = await db.query(
-    "SELECT ai_enabled FROM departemen WHERE departemen = ?",
+    "SELECT ai_enabled FROM departemen WHERE id = ?",
     [departemen]
   );
   return rows.length && rows[0].ai_enabled === 1;
@@ -367,10 +374,14 @@ client.on('message', async msg => {
     if (msg.from.includes('@g.us')) return;
 
     // Tentukan departemen
-    let departemen = null;
-    if (sessionName === 'session1') departemen = 'Teknikal Support';
-    if (sessionName === 'session2') departemen = 'Marketing';
-    if (sessionName === 'session3') departemen = 'API';
+    let departemen_id = null;
+    let departemen_nama = null;
+
+    if (sessionName === "session1") { departemen_id = 8; departemen_nama = "Teknikal Support"; }
+    if (sessionName === "session2") { departemen_id = 9; departemen_nama = "Marketing"; }
+    if (sessionName === "session3") { departemen_id = 7; departemen_nama = "API"; }
+
+
 
     // ==============================
     // 🔹 Jika pesan dikirim DARI KAMU (via HP/WA Web)
@@ -380,9 +391,10 @@ client.on('message', async msg => {
 
   await db.query(`
     INSERT INTO historychat 
-    (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali, type)
+    (contact_id, group_name, departemen_id, pesan, pengirim, waktu, pertama_kali, terakhir_kali, type)
     VALUES (?, ?, ?, ?, 'me', NOW(), NOW(), NOW(), 'text')
-  `, [ cid, sessionName, departemen, text ]);
+`, [ cid, sessionName, departemen_id, text ]); // FIXED
+
 
   io.emit("newMessage", { nomer: msg.to, pesan: text, pengirim: "me", type: "text", waktu: new Date() });
   return;
@@ -396,9 +408,9 @@ client.on('message', async msg => {
 
       await db.query(`
         INSERT INTO historychat
-        (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali, type)
+        (contact_id, group_name, departemen_id, pesan, pengirim, waktu, pertama_kali, terakhir_kali, type)
         VALUES (?, ?, ?, ?, 'user', NOW(), NOW(), NOW(), 'text')
-      `, [ cid, sessionName, departemen, text ]);
+      `, [ cid, sessionName, departemen_id, text ]);
 
       io.emit("newMessage", {
         nomer: from,
@@ -415,15 +427,15 @@ client.on('message', async msg => {
     // ==============================
     // 🔹 Jika pesan dari USER (bukan kamu)
     // ==============================
-    console.log(`💬 [${sessionName}] (${departemen}) Pesan masuk dari ${from}: ${text}`);
+    console.log(`💬 [${sessionName}] (${departemen_nama}) Pesan masuk dari ${from}: ${text}`);
 
     const cid = await getContactIdByNumber(from);
 
       await db.query(`
         INSERT INTO historychat
-        (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali)
+        (contact_id, group_name, departemen_id, pesan, pengirim, waktu, pertama_kali, terakhir_kali)
         VALUES (?, ?, ?, ?, 'user', NOW(), NOW(), NOW())
-      `, [ cid, sessionName, departemen, text ]);
+      `, [ cid, sessionName, departemen_id, text ]);
 
 
         await db.query(
@@ -461,13 +473,13 @@ client.on('message', async msg => {
         // Simpan ke database dengan contact_id (bukan nomer)
         await db.query(`
           INSERT INTO historychat
-          (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali,
+          (contact_id, group_name, departemen_id, pesan, pengirim, waktu, pertama_kali, terakhir_kali,
           type, mime, data, filename)
           VALUES (?, ?, ?, ?, 'user', NOW(), NOW(), NOW(), ?, ?, ?, ?)
         `, [
           contactId,
           sessionName,
-          departemen,
+          departemen_id,
           msg.caption || '',   // caption jika ada
           msgType,
           mimeType,
@@ -498,14 +510,14 @@ client.on('message', async msg => {
 
 
     // Proses AI reply seperti biasa...
-    const systemPrompt = await getSystemPrompt(departemen);
+    const systemPrompt = await getSystemPrompt(DEPT_NAME[departemen_id]); // FIXED
     const userMessages = [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: text }
     ];
 
     // Cek AI berdasarkan departemen
-      const ai_on = await isAiEnabledForDepartemen(departemen);
+      const ai_on = await isAiEnabledForDepartemen(departemen_id); // FIXED
 
       if (!ai_on) {
         console.log(`🤖 [${sessionName}] AI dimatikan untuk departemen ${departemen}, pesan dari ${from} tidak dijawab.`);
@@ -527,9 +539,9 @@ client.on('message', async msg => {
     // Simpan ke database pakai contact_id, bukan nomer
     await db.query(`
       INSERT INTO historychat 
-      (contact_id, group_name, departemen, pesan, pengirim, waktu, pertama_kali, terakhir_kali)
+      (contact_id, group_name, departemen_id, pesan, pengirim, waktu, pertama_kali, terakhir_kali)
       VALUES (?, ?, ?, ?, 'me', NOW(), NOW(), NOW())
-    `, [ contactId, sessionName, departemen, replyText ]);
+    `, [ contactId, sessionName, departemen_id, replyText ]);
 
     // Emit realtime ke UI agar muncul langsung
     io.emit("newMessage", {

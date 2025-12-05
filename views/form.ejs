@@ -11,10 +11,8 @@
     label { display: block; margin-bottom: 8px; font-weight: 600; }
     select, textarea { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; margin-bottom: 20px; font-size: 16px; }
     textarea { resize: vertical; min-height: 120px; }
-    button[type="submit"] { background-color: #28a745; color: white; padding: 10px 20px; border: none; font-size: 16px; border-radius: 5px; cursor: pointer; }
-    button[type="submit"]:hover { background-color: #218838; }
-    a { display: inline-block; margin-top: 10px; text-decoration: none; color: #007bff; font-weight: 500; }
-    a:hover { text-decoration: underline; }
+    button { background-color: #28a745; color: white; padding: 10px 20px; border: none; font-size: 16px; border-radius: 5px; cursor: pointer; }
+    button:hover { background-color: #218838; }
   </style>
 </head>
 <body>
@@ -22,19 +20,26 @@
   <h1><%= prompt.id ? '✏️ Edit' : '➕ Tambah' %> Prompt</h1>
 
   <form id="contextForm">
-    <!-- tampilkan departemen -->
-    <p><b>Departemen:</b> <%= prompt.departemen %></p>
-    <input type="hidden" name="departemen" value="<%= prompt.departemen %>">
 
-    <label for="kategori">Kategori:</label>
-    <select name="kategori" id="kategori" required>
+    <!-- DEPARTEMEN -->
+    <p><b>Departemen ID:</b> <%= prompt.departemen_id %></p>
+    <input type="hidden" name="departemen_id" value="<%= prompt.departemen_id %>">
+
+    <!-- KATEGORI -->
+    <label for="kategori_id">Kategori:</label>
+    <select name="kategori_id" id="kategori_id" required>
       <option value="">-- Pilih Kategori --</option>
-      <option value="pricelist" <%= prompt.kategori === 'pricelist' ? 'selected' : '' %>>Pricelist</option>
-      <option value="faq" <%= prompt.kategori === 'faq' ? 'selected' : '' %>>FAQ</option>
-      <option value="fitur" <%= prompt.kategori === 'fitur' ? 'selected' : '' %>>Fitur</option>
-      <option value="tutorial" <%= prompt.kategori === 'tutorial' ? 'selected' : '' %>>Tutorial</option>
+
+      <% kategoriList.forEach(k => { %>
+        <option value="<%= k.id %>"
+          <%= Number(prompt.kategori_id) === Number(k.id) ? 'selected' : '' %>>
+          <%= k.nama %>
+        </option>
+      <% }) %>
+
     </select>
 
+    <!-- KONTEN -->
     <label for="context">Konten:</label>
     <textarea name="context" id="context" required><%= prompt.context || '' %></textarea>
 
@@ -47,8 +52,7 @@
     document.getElementById('contextForm').addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const form = e.target;
-      const data = Object.fromEntries(new FormData(form).entries());
+      const data = Object.fromEntries(new FormData(e.target).entries());
       const isEdit = <%= !!prompt.id %>;
 
       const url = isEdit ? `/api/context/<%= prompt.id %>` : '/api/context';

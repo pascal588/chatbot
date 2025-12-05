@@ -399,35 +399,54 @@ input:checked + .slider:before {
 
     <div class="tab-buttons">
 
-        <% if (role === 'admin') { %>
-            <a href="/history?departemen=Semua"
-              class="tab <%= currentDepartemen==='Semua' ? 'active-tab' : '' %>">📄 Semua</a>
+    <% if (role === 'admin') { %>
 
-            <a href="/history?departemen=Teknikal Support"
-              class="tab <%= currentDepartemen==='Teknikal Support' ? 'active-tab' : '' %>">🔧 Support</a>
+        <!-- Semua -->
+        <a href="/history?departemen_id=Semua"
+           class="tab <%= currentDepartemen === 'Semua' ? 'active-tab' : '' %>">
+           📄 Semua
+        </a>
 
-            <a href="/history?departemen=Marketing"
-              class="tab <%= currentDepartemen==='Marketing' ? 'active-tab' : '' %>">📈 Marketing</a>
+        <!-- Teknikal Support (ID = 8) -->
+        <a href="/history?departemen_id=8"
+           class="tab <%= currentDepartemen === '8' ? 'active-tab' : '' %>">
+           🔧 Support
+        </a>
 
-            <a href="/history?departemen=API"
-              class="tab <%= currentDepartemen==='API' ? 'active-tab' : '' %>">⚙️ Sistem</a>
-        <% } %>
+        <!-- Marketing (ID = 9) -->
+        <a href="/history?departemen_id=9"
+           class="tab <%= currentDepartemen === '9' ? 'active-tab' : '' %>">
+           📈 Marketing
+        </a>
 
-        <% if (role === 'support') { %>
-            <a href="/history?departemen=Teknikal Support"
-              class="tab active-tab">🔧 Teknikal Support</a>
-        <% } %>
+        <!-- API / Sistem (ID = 7) -->
+        <a href="/history?departemen_id=7"
+           class="tab <%= currentDepartemen === '7' ? 'active-tab' : '' %>">
+           ⚙️ Sistem
+        </a>
 
-        <% if (role === 'marketing') { %>
-            <a href="/history?departemen=Marketing"
-              class="tab active-tab">📈 Marketing</a>
-        <% } %>
+    <% } %>
 
-    </div>
+    <% if (role === 'support') { %>
+        <a href="/history?departemen_id=8"
+           class="tab active-tab">
+           🔧 Teknikal Support
+        </a>
+    <% } %>
+
+    <% if (role === 'marketing') { %>
+        <a href="/history?departemen_id=9"
+           class="tab active-tab">
+           📈 Marketing
+        </a>
+    <% } %>
+
+</div>
+
 
     <!-- ==== POSISI AUTO AI DI SEBELAH KANAN ==== -->
     <div class="ai-toggle-container">
-        <span>Auto Reply <%= currentDepartemen %></span>
+        <span>Auto Reply </span>
 
         <label class="switch">
             <input type="checkbox" id="toggleDeptAI">
@@ -993,7 +1012,7 @@ document.getElementById("toggleDeptAI").addEventListener("change", toggleDeptAI)
 <script>
 async function loadChatHistory() {
   try {
-    const res = await fetch('/api/history?departemen=<%= currentDepartemen %>');
+    const res = await fetch('/api/history?departemen_id=<%= currentDepartemen %>');
     const data = await res.json();
 
     const list = document.getElementById('chatList');

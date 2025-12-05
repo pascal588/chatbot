@@ -270,7 +270,7 @@
 <% const role = session.user.role; %>
 
 <div class="sidebar">
-    <h2>📚  waserver boothlab </h2>
+    <h2>📚 waserver boothlab</h2>
 
     <!-- User login -->
     <div style="color:#ffc107; font-size:14px; margin-bottom:15px;">
@@ -278,143 +278,156 @@
         <strong><%= session.user.username %></strong>
     </div>
 
-    <!-- MENU ADMIN -->
+    <!-- ============================= -->
+    <!--              USERS            -->
+    <!-- ============================= -->
     <% if (role === 'admin') { %>
-        <a href="/users" class="<%= title.includes('Users') ? 'active' : '' %>">👤 Users</a>
+        <a href="/users" class="<%= title.includes('Users') ? 'active' : '' %>">
+            👤 Users
+        </a>
     <% } %>
 
+
     <!-- ============================= -->
-    <!--       CONTEXT MENU           -->
+    <!--            CONTEXT            -->
     <!-- ============================= -->
 
     <% if (role === 'admin') { %>
+        <!-- ADMIN hanya lihat 1 menu context -->
         <a href="/context?departemen=Semua"
            class="<%= title.includes('Context') ? 'active' : '' %>">
-           📄 Context
+            📄 Context
         </a>
     <% } %>
 
     <% if (role === 'support') { %>
-        <a href="/context?departemen=Teknikal Support"
+        <a href="/context?departemen=8"
            class="<%= title.includes('Context') ? 'active' : '' %>">
-           📄 Context
+            🔧 Context Support
         </a>
     <% } %>
 
     <% if (role === 'marketing') { %>
-        <a href="/context?departemen=Marketing"
+        <a href="/context?departemen=9"
            class="<%= title.includes('Context') ? 'active' : '' %>">
-           📄 Context
+            📈 Context Marketing
         </a>
     <% } %>
 
 
     <!-- ============================= -->
-    <!--        AI SETTINGS (ADMIN)   -->
+    <!--          AI SETTINGS          -->
     <!-- ============================= -->
-
     <% if (role === 'admin') { %>
-    <div class="menu-group">
-        <button class="menu-title toggle-submenu">
-            🤖 AI Settings
-            <span class="toggle-arrow">▼</span>
-        </button>
+        <div class="menu-group">
+            <button class="menu-title toggle-submenu">
+                🤖 AI Settings
+                <span class="toggle-arrow">▼</span>
+            </button>
 
-        <div class="submenu <%= ['System','Error'].some(x => title.includes(x)) ? 'open' : '' %>">
-            <a href="/system_prompt"
-              class="<%= title.includes('System') ? 'active' : '' %>">🧠 System Prompt</a>
+            <div class="submenu <%= ['System','Error'].some(x => title.includes(x)) ? 'open' : '' %>">
+                <a href="/system_prompt"
+                  class="<%= title.includes('System') ? 'active' : '' %>">🧠 System Prompt</a>
 
-            <a href="/unanswered"
-              class="<%= title.includes('Error') ? 'active' : '' %>">❌ Pesan Error</a>
+                <a href="/unanswered"
+                  class="<%= title.includes('Error') ? 'active' : '' %>">❌ Pesan Error</a>
+            </div>
         </div>
-    </div>
     <% } %>
 
 
     <!-- ============================= -->
-    <!--          CHAT MENU            -->
+    <!--              CHAT             -->
     <!-- ============================= -->
 
     <% if (role === 'admin') { %>
         <a href="/history"
            class="<%= title.includes('History') ? 'active' : '' %>">
-            📜 Chat
+            📜 Chat 
         </a>
     <% } %>
 
     <% if (role === 'support') { %>
-        <a href="/history?departemen=Teknikal Support"
+        <a href="/history?departemen=8"
            class="<%= title.includes('History') ? 'active' : '' %>">
-            📜 Chat
+            🔧 Chat Support
         </a>
     <% } %>
 
     <% if (role === 'marketing') { %>
-        <a href="/history?departemen=Marketing"
+        <a href="/history?departemen=9"
            class="<%= title.includes('History') ? 'active' : '' %>">
-            📜 Chat
+            📈 Chat Marketing
         </a>
     <% } %>
 
 
+    <!-- ============================= -->
+    <!--          CONNECT WA           -->
+    <!-- ============================= -->
     <% if (role === 'admin') { %>
-        <a href="/connect" class="<%= title.includes('Connect') ? 'active' : '' %>">
+        <a href="/connect"
+           class="<%= title.includes('Connect') ? 'active' : '' %>">
             💬 Hubungkan Ke WhatsApp
         </a>
     <% } %>
 
+
+    <!-- ============================= -->
+    <!--             LOGOUT            -->
+    <!-- ============================= -->
     <a href="/logout">🚪 Logout</a>
 </div>
-
-
 
 
 
   <div class="main">
     <h1>🧠 Context Prompt List</h1>
     <a class="add-btn" 
-   href="/context/new?departemen=<%= encodeURIComponent(currentDepartemen.replace(/\u00A0/g, ' ')) %>">
+   href="/context/new?departemen_id=<%= currentDepartemen %>">
    ➕ Tambah Context Baru
 </a>
 
 <div class="tab-wrapper" style="margin-bottom: 20px;">
     <div class="tab-buttons">
 
-    <% if (role === 'admin') { %>
-        <!-- ADMIN boleh lihat semua -->
-        <a href="/context?departemen=Semua"
-          class="tab <%= currentDepartemen === 'Semua' ? 'active-tab' : '' %>">
-          📄 Semua departemen
-        </a>
+<% if (role === 'admin') { %>
 
-        <a href="/context?departemen=Teknikal Support"
-          class="tab <%= currentDepartemen === 'Teknikal Support' ? 'active-tab' : '' %>">
-          🔧 Teknikal Support
-        </a>
+    <!-- Semua departemen -->
+    <a href="/context?departemen=Semua"
+      class="tab <%= currentDepartemen === 'Semua' ? 'active-tab' : '' %>">
+      📄 Semua departemen
+    </a>
 
-        <a href="/context?departemen=Marketing"
-          class="tab <%= currentDepartemen === 'Marketing' ? 'active-tab' : '' %>">
-          📈 Marketing
-        </a>
-    <% } %>
+    <!-- Teknikal Support -->
+    <a href="/context?departemen=8"
+      class="tab <%= currentDepartemen === '8' ? 'active-tab' : '' %>">
+      🔧 Teknikal Support
+    </a>
 
-    <% if (role === 'support') { %>
-        <a href="/context?departemen=Teknikal Support" class="tab active-tab">
-          🔧 Teknikal Support
-        </a>
-    <% } %>
+    <!-- Marketing -->
+    <a href="/context?departemen=9"
+      class="tab <%= currentDepartemen === '9' ? 'active-tab' : '' %>">
+      📈 Marketing
+    </a>
 
-    <% if (role === 'marketing') { %>
-        <a href="/context?departemen=Marketing" class="tab active-tab">
-          📈 Marketing
-        </a>
-    <% } %>
+<% } %>
+
+<% if (role === 'support') { %>
+    <a href="/context?departemen=8" class="tab active-tab">
+      🔧 Teknikal Support
+    </a>
+<% } %>
+
+<% if (role === 'marketing') { %>
+    <a href="/context?departemen=9" class="tab active-tab">
+      📈 Marketing
+    </a>
+<% } %>
 
 </div>
+</div>
 
-
-
-</div> <!-- tab-wrapper -->
 
 
 
@@ -514,7 +527,7 @@ async function loadContext() {
     const item = document.createElement("div");
     item.className = "prompt-item";
     item.innerHTML = `
-      <div class="kategori">[${p.kategori || "Tanpa Kategori"}] — ${p.departemen || "None"}</div>
+      <div class="kategori">[Kategori #${p.kategori_id}] — ${p.departemen || "None"}</div>
       <div class="content collapsed">${p.context}</div>
       <button class="toggle-btn">Lihat Selengkapnya</button>
       <div class="actions">

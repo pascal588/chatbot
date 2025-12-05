@@ -8,12 +8,18 @@ const db = require("../db"); // koneksi global pool
 // ================================
 router.get("/history", async (req, res) => {
   try {
-    let departemen = req.query.departemen || "Semua";
+    let departemen_id = req.query.departemen_id || "Semua";
     const role = req.session?.user?.role || "guest";
 
-    // 🔒 Role-based departemen auto
-    if (role === "support") departemen = "Teknikal Support";
-    if (role === "marketing") departemen = "Marketing";
+    // ========================================
+    // ROLE-BASED DEPARTEMEN AUTO (PAKAI ID)
+    // ========================================
+    // Teknikal Support = 8
+    // Marketing = 9
+    // API / Sistem = 7
+
+    if (role === "support") departemen_id = 8;
+    if (role === "marketing") departemen_id = 9;
 
     // ===============================
     // Query database
@@ -25,7 +31,7 @@ router.get("/history", async (req, res) => {
         h.pesan,
         h.pengirim,
         h.waktu,
-        h.departemen,
+        h.departemen_id,
         h.type,
         h.filename,
         h.mime,
@@ -38,9 +44,10 @@ router.get("/history", async (req, res) => {
     `;
 
     const params = [];
-    if (departemen !== "Semua") {
-      query += " WHERE h.departemen = ?";
-      params.push(departemen);
+
+    if (departemen_id !== "Semua") {
+      query += " WHERE h.departemen_id = ?";
+      params.push(departemen_id);
     }
 
     query += " ORDER BY c.nomer, h.waktu ASC";
@@ -55,12 +62,13 @@ router.get("/history", async (req, res) => {
 
     rows.forEach((r) => {
       const nomer = r.nomer || "unknown";
+
       if (!chatMap[nomer]) {
         chatMap[nomer] = {
           nomer,
           nama: r.nama || "",
           unread: r.unread || 0,
-          departemen: r.departemen || "Tidak ada",
+          departemen_id: r.departemen_id || null,
           lastMessage: "",
           lastTime: null,
           lastType: "",
@@ -97,12 +105,9 @@ router.get("/history", async (req, res) => {
       }
     });
 
-    // ===============================
-    // Response JSON
-    // ===============================
     res.json({
       success: true,
-      departemen,
+      departemen_id,
       total: messages.length,
       messages,
     });
@@ -122,11 +127,13 @@ router.get("/history", async (req, res) => {
 router.get("/history/:nomer", async (req, res) => {
   try {
     const nomer = req.params.nomer;
+
     const [rows] = await db.query(
       `
       SELECT 
-        h.id, h.pesan, h.pengirim, h.waktu, h.type, h.filename, h.mime, h.data,
-        c.nomer, c.nama, h.departemen
+        h.id, h.pesan, h.pengirim, h.waktu, h.type, 
+        h.filename, h.mime, h.data,
+        c.nomer, c.nama, h.departemen_id
       FROM historychat h
       LEFT JOIN contact c ON c.id = h.contact_id
       WHERE c.nomer = ?
@@ -136,11 +143,13 @@ router.get("/history/:nomer", async (req, res) => {
     );
 
     if (rows.length === 0)
-      return res
-        .status(404)
-        .json({ success: false, message: "Chat tidak ditemukan" });
+      return res.status(404).json({
+        success: false,
+        message: "Chat tidak ditemukan"
+      });
 
     res.json({ success: true, data: rows });
+
   } catch (err) {
     console.error("❌ API ERROR detail chat:", err);
     res.status(500).json({
