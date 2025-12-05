@@ -17,7 +17,7 @@ const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 // ===============================
 // MULTI SESSION SUPPORT
 // ===============================
-const SESSIONS = ['session2'];
+const SESSIONS = ['session1', 'session2', 'session3'];
 let waClients = {};       // simpan semua instance WAWebJS
 let qrCodes = {};         // simpan QR masing-masing session
 let connectionStatus = {}; // status koneksi tiap sesi
