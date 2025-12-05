@@ -91,7 +91,7 @@ app.use("/api", APIcontext);
 const APIsystemPrompt = require("./src/api/APIsystemPrompt");
 app.use("/api", APIsystemPrompt);
 
-const APIchatHistory = require("./src/api/APIchatHistory");
+const APIchatHistory = require("./src/api/APIchathistory");
 app.use("/api", APIchatHistory);
 
 const APIunanswered = require("./src/api/APIunanswered");
